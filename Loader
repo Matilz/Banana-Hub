@@ -48,7 +48,7 @@ local Window = Rayfield:CreateWindow({
       FileName = "",
       SaveKey = true,
       GrabKeyFromSite = false,
-      Key = {"AKARI-04BVC29BD-ZO8HI2LK4-BI2HJ6AVX1", "AKARI-MNBVCX-ZLKJHGF-DSAPOI"}
+      Key = {"AKARI-04BVC29BD-ZO8HI2LK4-BI2HJ6AVX1", "AKARI-MNBVCX-ZLKJHGF-DSAPOI", "AKARI-PEJ189-09JKU7A1"}
    }
 })
 
@@ -105,8 +105,13 @@ local Button = LoaderTab:CreateButton({
        
        local Paragraph = LoaderTab:CreateParagraph({Title = "Click Scripter Loader For Run - Execute Script", Content = "Click Scripter Loader For Run - Execute Script"})
        local Divider = LoaderTab:CreateDivider()
-       local Section = LoaderTab:CreateSection("{ ( - Script Akari Executer Script - ) }")
-       LoaderTab:CreateButton({Name = "||   - Akari Hub   |   Executer Script ",Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Matilz/Akari/refs/heads/main/Executer"))() end})
+       local Section = LoaderTab:CreateSection("{ ( - Script Akari Executor Script - ) }")
+       LoaderTab:CreateButton({Name = "||   - Akari Hub   |   Executor Script ",Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Matilz/Akari/refs/heads/main/Executer"))() end})
+       
+       local Paragraph = LoaderTab:CreateParagraph({Title = "Click Scripter Loader For Run - Execute Script", Content = "Click Scripter Loader For Run - Execute Script"})
+       local Divider = LoaderTab:CreateDivider()
+       local Section = LoaderTab:CreateSection("{ ( - Script Akari Executor  [ - 2 - ]  Script - ) }")
+       LoaderTab:CreateButton({Name = "||   - Akari Hub   |   Executor  [ - 2 - ]  Script ",Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Matilz/Akari/refs/heads/main/Executor2"))() end})
        
        local Paragraph = LoaderTab:CreateParagraph({Title = "Click Scripter Loader For Run - Execute Script", Content = "Click Scripter Loader For Run - Execute Script"})
        local Divider = LoaderTab:CreateDivider()
