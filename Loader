@@ -81,7 +81,7 @@ local Button = LoaderTab:CreateButton({
        local Paragraph = LoaderTab:CreateParagraph({Title = "Click Scripter Loader For Run - Execute Script", Content = "Click Scripter Loader For Run - Execute Script"})
        local Divider = LoaderTab:CreateDivider()
        local Section = LoaderTab:CreateSection("{ ( - Script Akari All Mapping - ) }")
-       LoaderTab:CreateButton({Name = "||   - Akari Hub   |   All Mapping - 🔴 - [ - Best Script - ]",Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Matilz/Banana-Hub/refs/heads/main/K"))() end})
+       LoaderTab:CreateButton({Name = "||   - Akari Hub   |   All Mapping - 🟢 - [ - Best Script - ]",Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Matilz/Banana-Hub/refs/heads/main/K"))() end})
        
        local Paragraph = LoaderTab:CreateParagraph({Title = "Click Scripter Loader For Run - Execute Script", Content = "Click Scripter Loader For Run - Execute Script"})
        local Divider = LoaderTab:CreateDivider()
