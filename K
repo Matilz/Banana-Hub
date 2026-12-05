@@ -1417,6 +1417,356 @@ friendTab:CreateButton({
     end
 })
 
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+-- ลบ UI เก่าหากรันสคริปต์ซ้ำ
+pcall(function()
+	local coreGui = game:GetService("CoreGui")
+	if coreGui:FindFirstChild("Rayfield") then
+		coreGui.Rayfield:Destroy()
+	end
+end)
+
+local AvatarTab = Window:CreateTab("||   - Character Player", "palette")
+
+local Divider = AvatarTab:CreateDivider()
+
+local FirePresets = {
+	["ไฟสีม่วง (Purple)"] = {
+		Color = Color3.fromRGB(160, 32, 240),
+		SecondaryColor = Color3.fromRGB(75, 0, 130)
+	},
+	["ไฟคลาสสิก Roblox (Classic Orange)"] = {
+		Color = Color3.fromRGB(236, 139, 70),
+		SecondaryColor = Color3.fromRGB(139, 80, 55)
+	},
+	["ไฟสีฟ้า (Blue)"] = {
+		Color = Color3.fromRGB(0, 170, 255),
+		SecondaryColor = Color3.fromRGB(0, 50, 180)
+	},
+	["ไฟสีเขียว (Green)"] = {
+		Color = Color3.fromRGB(50, 255, 80),
+		SecondaryColor = Color3.fromRGB(0, 110, 20)
+	},
+	["ไฟสีแดง (Red)"] = {
+		Color = Color3.fromRGB(255, 45, 45),
+		SecondaryColor = Color3.fromRGB(130, 0, 0)
+	},
+	["ไฟสีชมพู (Pink)"] = {
+		Color = Color3.fromRGB(255, 85, 200),
+		SecondaryColor = Color3.fromRGB(150, 0, 100)
+	},
+	["ไฟสีขาว (White)"] = {
+		Color = Color3.fromRGB(255, 255, 255),
+		SecondaryColor = Color3.fromRGB(170, 190, 255)
+	},
+	["ไฟทมิฬ (Dark / Black)"] = {
+		Color = Color3.fromRGB(45, 0, 75),
+		SecondaryColor = Color3.fromRGB(10, 10, 15)
+	}
+}
+
+local fireEnabled = false
+local headlessEnabled = false
+local hideHeadAccessories = true
+
+local selectedPreset = "ไฟสีม่วง (Purple)"
+local mainColor = FirePresets[selectedPreset].Color
+local secondaryColor = FirePresets[selectedPreset].SecondaryColor
+local fireSize = 5
+local fireHeat = 9
+local heightOffset = 0.25
+
+local currentHolder = nil
+local currentToken = 0
+
+local function isHeadAccessory(accessory)
+	if not accessory:IsA("Accessory") then
+		return false
+	end
+	if accessory.AccessoryType == Enum.AccessoryType.Hat
+		or accessory.AccessoryType == Enum.AccessoryType.Hair
+		or accessory.AccessoryType == Enum.AccessoryType.Eyebrow
+		or accessory.AccessoryType == Enum.AccessoryType.Eyelash
+		or accessory.AccessoryType == Enum.AccessoryType.Face then
+		return true
+	end
+	local handle = accessory:FindFirstChild("Handle")
+	if handle then
+		for _, attName in ipairs({
+			"HatAttachment",
+			"HairAttachment",
+			"FaceFrontAttachment",
+			"FaceCenterAttachment",
+			"HeadAttachment"
+		}) do
+			if handle:FindFirstChild(attName) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function setPartHidden(obj, hidden)
+	if obj:IsA("BasePart") then
+		if hidden then
+			if obj:GetAttribute("OrigTrans") == nil then
+				obj:SetAttribute("OrigTrans", obj.Transparency)
+			end
+			obj.Transparency = 1
+			obj.LocalTransparencyModifier = 1
+		else
+			local orig = obj:GetAttribute("OrigTrans")
+			obj.LocalTransparencyModifier = 0
+			obj.Transparency = (orig ~= nil) and orig or 0
+			obj:SetAttribute("OrigTrans", nil)
+		end
+	elseif obj:IsA("Decal") or obj:IsA("Texture") then
+		if hidden then
+			if obj:GetAttribute("OrigTrans") == nil then
+				obj:SetAttribute("OrigTrans", obj.Transparency)
+			end
+			obj.Transparency = 1
+		else
+			local orig = obj:GetAttribute("OrigTrans")
+			obj.Transparency = (orig ~= nil) and orig or 0
+			obj:SetAttribute("OrigTrans", nil)
+		end
+	end
+end
+
+-- ฟังก์ชันคืนค่าหัวและของตกแต่งทั้งหมดกลับมาเป็นปกติ
+local function restoreHeadState()
+	local character = LocalPlayer.Character
+	if not character then return end
+
+	local head = character:FindFirstChild("Head")
+	if head then
+		setPartHidden(head, false)
+		for _, child in ipairs(head:GetDescendants()) do
+			setPartHidden(child, false)
+		end
+	end
+
+	for _, item in ipairs(character:GetChildren()) do
+		if item:IsA("Accessory") then
+			for _, desc in ipairs(item:GetDescendants()) do
+				setPartHidden(desc, false)
+			end
+		end
+	end
+end
+
+-- ฟังก์ชันเปิด/ปิด Headless
+local function updateHeadlessState()
+	local character = LocalPlayer.Character
+	if not character then return end
+
+	if not headlessEnabled then
+		restoreHeadState()
+		return
+	end
+
+	local head = character:FindFirstChild("Head")
+	if head then
+		setPartHidden(head, true)
+		for _, child in ipairs(head:GetDescendants()) do
+			setPartHidden(child, true)
+		end
+	end
+
+	for _, item in ipairs(character:GetChildren()) do
+		if isHeadAccessory(item) then
+			for _, desc in ipairs(item:GetDescendants()) do
+				setPartHidden(desc, hideHeadAccessories)
+			end
+		end
+	end
+end
+
+local function clearFireEffects()
+	if currentHolder then
+		pcall(function()
+			currentHolder:Destroy()
+		end)
+		currentHolder = nil
+	end
+
+	local character = LocalPlayer.Character
+	local head = character and character:FindFirstChild("Head")
+	if head then
+		for _, child in ipairs(head:GetChildren()) do
+			if child.Name == "RobloxHeadFireHolder" or child:IsA("Fire") then
+				child:Destroy()
+			end
+		end
+	end
+end
+
+local function updateFireProperties()
+	if not currentHolder or not currentHolder.Parent then
+		return
+	end
+
+	local weld = currentHolder:FindFirstChildOfClass("Weld")
+	if weld then
+		weld.C0 = CFrame.new(0, heightOffset, 0)
+	end
+
+	local fireObj = currentHolder:FindFirstChildOfClass("Fire")
+	if fireObj then
+		fireObj.Color = mainColor
+		fireObj.SecondaryColor = secondaryColor
+		fireObj.Size = fireSize
+		fireObj.Heat = fireHeat
+	end
+end
+
+local function applyFireToCharacter(character)
+	currentToken += 1
+	local myToken = currentToken
+
+	clearFireEffects()
+
+	if not fireEnabled or not character then
+		return
+	end
+
+	local head = character:WaitForChild("Head", 10)
+	local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 10)
+
+	if myToken ~= currentToken or not fireEnabled then
+		return
+	end
+
+	if not head or not humanoid or humanoid.Health <= 0 then
+		return
+	end
+
+	clearFireEffects()
+
+	local holder = Instance.new("Part")
+	holder.Name = "RobloxHeadFireHolder"
+	holder.Size = Vector3.new(0.2, 0.2, 0.2)
+	holder.Transparency = 1
+	holder.CanCollide = false
+	holder.Massless = true
+	holder.CFrame = head.CFrame * CFrame.new(0, heightOffset, 0)
+	holder.Parent = head
+
+	local weld = Instance.new("Weld")
+	weld.Part0 = head
+	weld.Part1 = holder
+	weld.C0 = CFrame.new(0, heightOffset, 0)
+	weld.Parent = holder
+
+	local fire = Instance.new("Fire")
+	fire.Name = "HeadFire"
+	fire.Color = mainColor
+	fire.SecondaryColor = secondaryColor
+	fire.Size = fireSize
+	fire.Heat = fireHeat
+	fire.Enabled = true
+	fire.Parent = holder
+
+	currentHolder = holder
+
+	humanoid.Died:Once(function()
+		if myToken == currentToken then
+			clearFireEffects()
+		end
+	end)
+end
+
+LocalPlayer.CharacterAdded:Connect(function(newCharacter)
+	task.spawn(function()
+		newCharacter:WaitForChild("Head", 10)
+		task.wait(0.2)
+		if headlessEnabled then
+			updateHeadlessState()
+		end
+		if fireEnabled then
+			applyFireToCharacter(newCharacter)
+		end
+	end)
+end)
+
+AvatarTab:CreateToggle({
+	Name = "[ 👻 ]  Headless Character",
+	CurrentValue = false,
+	Flag = "ToggleHeadless",
+	Callback = function(Value)
+		headlessEnabled = Value
+		updateHeadlessState()
+	end,
+})
+
+AvatarTab:CreateToggle({
+	Name = "[ 🟣 ]  Head Fire Character",
+	CurrentValue = false,
+	Flag = "ToggleHeadFire",
+	Callback = function(Value)
+		fireEnabled = Value
+		if fireEnabled then
+			task.spawn(function()
+				applyFireToCharacter(LocalPlayer.Character)
+			end)
+		else
+			currentToken += 1
+			clearFireEffects()
+		end
+	end,
+})
+
+local Paragraph = AvatarTab:CreateParagraph({Title = "Enable Fire Head Avatar And Character", Content = "Enable Headless Character - Fire Head Avatar"})
+
+local Divider = AvatarTab:CreateDivider()
+
+AvatarTab:CreateSlider({
+	Name = "[ 📏 ]  Slider Size Head",
+	Range = {2, 5000},
+	Increment = 1,
+	Suffix = "Change Size Mode",
+	CurrentValue = 7,
+	Flag = "FireSizeSlider",
+	Callback = function(Value)
+		fireSize = Value
+		updateFireProperties()
+	end,
+})
+
+AvatarTab:CreateSlider({
+	Name = "[ 📏 ]  Slider Tall Size Head",
+	Range = {-15, 5000},
+	Increment = 1,
+	Suffix = "Change Tall Size Mode",
+	CurrentValue = 9,
+	Flag = "FireHeatSlider",
+	Callback = function(Value)
+		fireHeat = Value
+		updateFireProperties()
+	end,
+})
+
+AvatarTab:CreateSlider({
+	Name = "[ 📏 ]  Slider Tall Size Head",
+	Range = {-0.5, 5000},
+	Increment = 0.05,
+	Suffix = "Change Tall Size Head Character",
+	CurrentValue = 0.25,
+	Flag = "FireHeightSlider",
+	Callback = function(Value)
+		heightOffset = Value
+		updateFireProperties()
+	end,
+})
+
+local Paragraph = AvatarTab:CreateParagraph({Title = "Enable Fire Head Avatar And Character", Content = "Enable Headless Character - Fire Head Avatar"})
+
+local Divider = AvatarTab:CreateDivider()
+
 local Paragraph = friendTab:CreateParagraph({Title = "Spectator And Return To Your Point", Content = "Spectator And Return To Your Point And Save Point"})
 
 local Divider = friendTab:CreateDivider()
