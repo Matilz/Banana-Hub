@@ -126,7 +126,7 @@ CreditTab:CreateButton({
             end
 
             RejoinCountdownLabel:Set(
-               '<font color="rgb(0, 255, 120)"><b>Resetting Now</b></font>'
+               '<font color="rgb(0, 255, 120)"><b>The Character Resetting Now</b></font>'
             )
             task.wait(0.5)
 
