@@ -113,7 +113,7 @@ CreditTab:CreateButton({
       if isResetting then return end
       isResetting = true
 
-      local countdown = 3
+      local countdown = 0
 
       task.spawn(function()
          local ok, err = pcall(function()
@@ -122,7 +122,7 @@ CreditTab:CreateButton({
                   '<font color="rgb(255, 215, 0)"><b>Wait Reset  (  ' .. countdown .. '  )</b></font>'
                )
                task.wait(1)
-               countdown = countdown - 1
+               countdown = countdown - 0
             end
 
             RejoinCountdownLabel:Set(
@@ -768,11 +768,17 @@ LocalPlayer.CharacterAdded:Connect(function()
 end)
 
 SwimFlyToggle = PTab:CreateToggle({
-   Name = "[ 💦 ]  Swimming Flying Mode",
+   Name = "[ 🏊🏻‍♀️ ]  Swimming Flying Mode",
    CurrentValue = false,
    Flag = "SwimFlyToggle",
    Callback = function(Value)
        toggleSwimFly(Value)
+       Rayfield:Notify({
+            Title = Value and   "[ 🏊🏻‍♀️ ]  Flying Mode ON" or "[ 🏊🏻‍♀️ ]  Flying Mode OFF",
+            Content = Value and "[ ✅ ]  Click Flying ON" or "[ 🛑 ]  Click Flying OFF",
+            Duration = 1,
+            Image = "person-swimming"
+        })
    end,
 })
 
@@ -803,6 +809,220 @@ PTab:CreateSlider({
 })
 
 local Paragraph = PTab:CreateParagraph({Title = "Swimming Flying And Laydown For Building And Fly For Style", Content = "Swimming Flying And Laydown For Building And Fly For Style Super Man"})
+
+local Divider = PTab:CreateDivider()
+
+-- Services
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+
+-- Spin Fly Settings
+local spinFlying = false
+local spinFlySpeed = 50     -- ความเร็วการบิน
+local spinRate = 22         -- ความเร็วการหมุนรอบแกน Y (เร็วขึ้นเล็กน้อย)
+
+local spinConnection
+local bodyVelocity
+local SpinFlyToggle
+
+local function cleanupSpinFly(hrp, humanoid)
+	if spinConnection then
+		spinConnection:Disconnect()
+		spinConnection = nil
+	end
+	if bodyVelocity then
+		bodyVelocity:Destroy()
+		bodyVelocity = nil
+	end
+	if hrp then
+		for _, child in ipairs(hrp:GetChildren()) do
+			if child.Name == "SpinFlyVelocity" or child.Name == "SpinFlyGyro" then
+				child:Destroy()
+			end
+		end
+		hrp.AssemblyLinearVelocity = Vector3.zero
+		hrp.AssemblyAngularVelocity = Vector3.zero
+	end
+	if humanoid then
+		humanoid.PlatformStand = false
+		humanoid.AutoRotate = true
+	end
+end
+
+local function getMoveDirection()
+	local camera = workspace.CurrentCamera
+	if not camera then return Vector3.zero end
+
+	local horizontal = Vector3.zero
+	local vertical = 0
+
+	if UserInputService:IsKeyDown(Enum.KeyCode.W) then
+		horizontal += camera.CFrame.LookVector
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.S) then
+		horizontal -= camera.CFrame.LookVector
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.A) then
+		horizontal -= camera.CFrame.RightVector
+	end
+	if UserInputService:IsKeyDown(Enum.KeyCode.D) then
+		horizontal += camera.CFrame.RightVector
+	end
+
+	if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
+		vertical = 1
+	elseif UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
+		vertical = -1
+	end
+
+	local dir = horizontal + Vector3.new(0, vertical, 0)
+	if dir.Magnitude > 0 then
+		return dir.Unit
+	end
+	return Vector3.zero
+end
+
+local function updateSpinFly()
+	if not spinFlying then return end
+
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local hrp = character and character:FindFirstChild("HumanoidRootPart")
+	if not character or not humanoid or not hrp or humanoid.Health <= 0 then return end
+
+	if not humanoid.PlatformStand then
+		humanoid.PlatformStand = true
+	end
+	if humanoid.AutoRotate then
+		humanoid.AutoRotate = false
+	end
+
+	if not bodyVelocity or not bodyVelocity.Parent then
+		bodyVelocity = Instance.new("BodyVelocity")
+		bodyVelocity.Name = "SpinFlyVelocity"
+		bodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+		bodyVelocity.P = 1250
+		bodyVelocity.Parent = hrp
+	end
+
+	local moveDir = getMoveDirection()
+	bodyVelocity.Velocity = moveDir * spinFlySpeed
+
+	-- หมุนรอบแกน Y แบบปกติและไวขึ้นเล็กน้อย
+	hrp.AssemblyAngularVelocity = Vector3.new(0, spinRate, 0)
+end
+
+local function setSpinFly(state)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local hrp = character and character:FindFirstChild("HumanoidRootPart")
+
+	if state then
+		if not character or not humanoid or not hrp or humanoid.Health <= 0 then
+			spinFlying = false
+			return
+		end
+
+		cleanupSpinFly(hrp, humanoid)
+		spinFlying = true
+
+		humanoid.PlatformStand = true
+		humanoid.AutoRotate = false
+
+		bodyVelocity = Instance.new("BodyVelocity")
+		bodyVelocity.Name = "SpinFlyVelocity"
+		bodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+		bodyVelocity.P = 1250
+		bodyVelocity.Velocity = Vector3.zero
+		bodyVelocity.Parent = hrp
+
+		hrp.AssemblyAngularVelocity = Vector3.new(0, spinRate, 0)
+
+		if spinConnection then
+			spinConnection:Disconnect()
+			spinConnection = nil
+		end
+		spinConnection = RunService.Heartbeat:Connect(updateSpinFly)
+	else
+		spinFlying = false
+		cleanupSpinFly(hrp, humanoid)
+	end
+end
+
+player.CharacterAdded:Connect(function()
+	spinFlying = false
+	if spinConnection then
+		spinConnection:Disconnect()
+		spinConnection = nil
+	end
+	bodyVelocity = nil
+	if SpinFlyToggle and SpinFlyToggle.Set then
+		pcall(function()
+			SpinFlyToggle:Set(false)
+		end)
+	end
+end)
+
+SpinFlyToggle = PTab:CreateToggle({
+	Name = "[ 🌪️ ]  Spinning Fly Mode",
+	CurrentValue = false,
+	Flag = "SpinFlyEnabled",
+	Callback = function(Value)
+		setSpinFly(Value)
+		Rayfield:Notify({
+            Title = Value and   "[ 🌪️ ]  Flying Mode ON" or "[ 🌪️ ]  Flying Mode OFF",
+            Content = Value and "[ ✅ ]  Click Flying ON" or "[ 🛑 ]  Click Flying OFF",
+            Duration = 1,
+            Image = "tornado"
+        })
+	end,
+})
+
+local SpinFlyKeybind = PTab:CreateKeybind({
+	Name = "[ 🔑 ]  Toggle Keybind Spin Fly",
+	CurrentKeybind = "",
+	HoldToInteract = false,
+	Flag = "SpinFlyKeybind",
+	Callback = function()
+		local nextState = not spinFlying
+		if SpinFlyToggle and SpinFlyToggle.Set then
+			pcall(function()
+				SpinFlyToggle:Set(nextState)
+			end)
+		else
+			setSpinFly(nextState)
+		end
+	end,
+})
+
+local SpinFlySpeedSlider = PTab:CreateSlider({
+	Name = "[ 📏 ]  Slider Spin Fly Speed",
+	Range = { 50, 5000 },
+	Increment = 5,
+	Suffix = " Spinning Flying",
+	CurrentValue = 50,
+	Flag = "SpinFlySpeed",
+	Callback = function(Value)
+		spinFlySpeed = Value
+	end,
+})
+
+local SpinRateSlider = PTab:CreateSlider({
+	Name = "[ 📏 ]  Slider Spin Rate",
+	Range = { 50, 5000 },
+	Increment = 1,
+	Suffix = " Spinning Speed",
+	CurrentValue = 50,
+	Flag = "SpinRate",
+	Callback = function(Value)
+		spinRate = Value
+	end,
+})
+
+local Paragraph = PTab:CreateParagraph({Title = "Spinning Flying And Laydown For Building And Fly For Style", Content = "Spinning Flying And Laydown For Building And Fly For Style Super Man"})
 
 local Divider = PTab:CreateDivider()
 
