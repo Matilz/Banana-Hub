@@ -26,7 +26,7 @@ local Window = Rayfield:CreateWindow({
    LoadingSubtitle = "",
    
    ShowText = " 🌑 ",
-   Theme = "Default",
+   Theme = "Amethyst",
    ToggleUIKeybind = "G",
    DisableRayfieldPrompts = true,
    DisableBuildWarnings = true,
@@ -905,8 +905,8 @@ local Button = BTab:CreateButton({
    Callback = function()
         
         Rayfield:Notify({
-            Title =   "[ 🍭 ]  Teleport Tools",
-            Content = "[ ✅ ]  Teleport Tools Click",
+            Title =   "[ 🍭 ]  Teleport Tool",
+            Content = "[ ✅ ]  Teleport Tool Click",
             Duration = 1,
             Image = "lollipop",
          })
@@ -926,8 +926,8 @@ local Button = BTab:CreateButton({
    Callback = function()
 
        Rayfield:Notify({
-            Title =   "[ 🚲 ]  Recoil Tools Running",
-            Content = "[ ✅ ]  Recoil Tools Running Click",
+            Title =   "[ 🚲 ]  Recoil Tool Running",
+            Content = "[ ✅ ]  Recoil Tool Running Click",
             Duration = 1,
             Image = "bike",
          })
@@ -937,6 +937,48 @@ local Button = BTab:CreateButton({
 })
 
 local Paragraph = BTab:CreateParagraph({Title = "Recoil Tool For Player / Friend", Content = "Recoil Tool Is Good For Speed Flash"})
+
+local Divider = BTab:CreateDivider()
+
+local Label = BTab:CreateLabel(" [ - This Item Gravity Tools Is Bypass On In Mapping - ]", "bike", Color3.fromRGB(138, 43, 179) , false)
+
+local Button = BTab:CreateButton({
+   Name = "[ ☄️ ]   Gravity Tools   [  -  Gravity  75  -  ]",
+   Callback = function()
+
+       Rayfield:Notify({
+            Title =   "[ ☄️ ]  Gravity Tool Running",
+            Content = "[ ✅ ]  Gravity Tool Running Click",
+            Duration = 1,
+            Image = "balloon",
+         })
+
+       loadstring(game:HttpGet("https://raw.githubusercontent.com/BregUDidp/Banana-Hub/refs/heads/main/Toolgravity"))()
+   end,
+})
+
+local Paragraph = BTab:CreateParagraph({Title = "Gravity Tools For Player / Friend", Content = "Gravity Tools Is Good For Speed Flash"})
+
+local Divider = BTab:CreateDivider()
+
+local Label = BTab:CreateLabel(" [ - This Item  2 - Tools Is Bypass On In Mapping - ]", "bike", Color3.fromRGB(138, 43, 179) , false)
+
+local Button = BTab:CreateButton({
+   Name = "[ ☄️ - 🚲 ]   2 - Tools   [  -  Recoil  30 - Gravity 75  -  ]",
+   Callback = function()
+
+       Rayfield:Notify({
+            Title =   "[ ☄️ ]   2 - Tools - Recoil Tools Running",
+            Content = "[ ✅ ]   2 - Tools - Recoil Tools Running Click",
+            Duration = 1,
+            Image = "ghost",
+         })
+
+       loadstring(game:HttpGet("https://raw.githubusercontent.com/BregUDidp/Banana-Hub/refs/heads/main/ToolsReGra"))()
+   end,
+})
+
+local Paragraph = BTab:CreateParagraph({Title = "Gravity Tools - Recoil Tools For Player / Friend", Content = "Gravity Tools - Recoil Tools Is Good For Speed Flash"})
 
 local Divider = BTab:CreateDivider()
 
