@@ -21,7 +21,7 @@ local CurrentDate = GetThaiDate()
 local Window = Rayfield:CreateWindow({
    Name = "   |   Akari Hub   |   All Map   |   (  " .. CurrentDate .. "  )   |" ,
    Icon = "webhook",
-   LoadingTitle = "   Akari Hub  All Map   ",
+   LoadingTitle = "   Akari Hub  Altra All Map   ",
 
    LoadingSubtitle = "",
    
