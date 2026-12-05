@@ -105,6 +105,84 @@ local RejoinCountdownLabel = CreditTab:CreateLabel(
    '<font color="rgb(138, 43, 179)"><b> --- </b></font>'
 )
 
+local isResetting = false
+
+CreditTab:CreateButton({
+   Name = "                                                                      💀",
+   Callback = function()
+      if isResetting then return end
+      isResetting = true
+
+      local countdown = 3
+
+      task.spawn(function()
+         local ok, err = pcall(function()
+            while countdown > 0 do
+               RejoinCountdownLabel:Set(
+                  '<font color="rgb(255, 215, 0)"><b>Wait Reset  (  ' .. countdown .. '  )</b></font>'
+               )
+               task.wait(1)
+               countdown = countdown - 1
+            end
+
+            RejoinCountdownLabel:Set(
+               '<font color="rgb(0, 255, 120)"><b>Resetting Now</b></font>'
+            )
+            task.wait(0.5)
+
+            local player = game:GetService("Players").LocalPlayer
+            local character = player and player.Character
+            local oldCharacter = character
+
+            if character then
+               local humanoid = character:FindFirstChildOfClass("Humanoid")
+               if humanoid then
+                  humanoid:ChangeState(Enum.HumanoidStateType.Dead)
+                  humanoid.Health = 0
+               end
+
+               task.delay(0.15, function()
+                  if character and character.Parent then
+                     character:BreakJoints()
+                  end
+               end)
+            end
+
+            local waited = 0
+            repeat
+               task.wait(0.2)
+               waited += 0.2
+            until (player.Character and player.Character ~= oldCharacter) or waited >= 5
+
+            RejoinCountdownLabel:Set(
+               '<font color="rgb(138, 43, 179)"><b> --- </b></font>'
+            )
+         end)
+
+         if not ok then
+            RejoinCountdownLabel:Set(
+               '<font color="rgb(255, 80, 80)"><b>Reset Failed: ' .. tostring(err) .. '</b></font>'
+            )
+            task.delay(3, function()
+               RejoinCountdownLabel:Set(
+                  '<font color="rgb(138, 43, 179)"><b> --- </b></font>'
+               )
+            end)
+         end
+
+         isResetting = false
+      end)
+   end,
+})
+
+local Paragraph = CreditTab:CreateParagraph({Title = "Reset Character For Check The Issue", Content = "Reset Character For Check The Issue And Check Until Working"})
+
+local Divider = CreditTab:CreateDivider()
+
+local RejoinCountdownLabel = CreditTab:CreateLabel(
+   '<font color="rgb(138, 43, 179)"><b> --- </b></font>'
+)
+
 CreditTab:CreateButton({
    Name = "                                                                      🕰️",
    Callback = function()
