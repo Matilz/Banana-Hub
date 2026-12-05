@@ -1852,6 +1852,10 @@ friendTab:CreateButton({
     end
 })
 
+local Paragraph = friendTab:CreateParagraph({Title = "Spectator And Return To Your Point", Content = "Spectator And Return To Your Point And Save Point"})
+
+local Divider = friendTab:CreateDivider()
+
 local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
 
@@ -2155,7 +2159,156 @@ AvatarTab:CreateToggle({
 	end,
 })
 
-local Paragraph = AvatarTab:CreateParagraph({Title = "Enable Fire Head Avatar And Character", Content = "Enable Headless Character - Fire Head Avatar"})
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+local isKorbloxEnabled = false
+local charAddedConn = nil
+local originalMeshes = {} -- เก็บ mesh เดิมไว้เพื่อคืนค่า
+
+-- Mesh IDs ของ Korblox จริง
+local KORBLOX = {
+	-- R15 Right Leg (แบบคลาสสิกที่คนใช้กันมากที่สุด)
+	RightFootMesh = "rbxassetid://902942089",
+	RightLowerLegMesh = "rbxassetid://902942093",
+	RightUpperLegMesh = "rbxassetid://902942096",
+	RightUpperLegTexture = "rbxassetid://902843398",
+
+	-- R6 SpecialMesh
+	R6MeshId = "rbxassetid://101851696",
+	R6TextureId = "rbxassetid://101851254",
+}
+
+local function clearKorblox(character)
+	if not character then return end
+
+	-- คืนค่า mesh เดิม
+	for part, data in pairs(originalMeshes) do
+		if part and part.Parent then
+			if data.MeshId then
+				part.MeshId = data.MeshId
+			end
+			if data.TextureID then
+				part.TextureID = data.TextureID
+			end
+			if data.Transparency ~= nil then
+				part.Transparency = data.Transparency
+			end
+			if data.SpecialMesh then
+				data.SpecialMesh:Destroy()
+			end
+		end
+	end
+	table.clear(originalMeshes)
+
+	-- ลบ SpecialMesh ที่สร้างเพิ่ม (R6)
+	local rightLeg = character:FindFirstChild("Right Leg")
+	if rightLeg then
+		for _, child in ipairs(rightLeg:GetChildren()) do
+			if child:IsA("SpecialMesh") and child.Name == "KorbloxMesh" then
+				child:Destroy()
+			end
+		end
+	end
+end
+
+local function applyKorblox(character)
+	if not character then return end
+	clearKorblox(character) -- ล้างของเก่าก่อน
+
+	-- ==================== R15 ====================
+	local rightUpperLeg = character:FindFirstChild("RightUpperLeg")
+	local rightLowerLeg = character:FindFirstChild("RightLowerLeg")
+	local rightFoot = character:FindFirstChild("RightFoot")
+
+	if rightUpperLeg and rightLowerLeg and rightFoot then
+		-- เก็บของเดิม
+		originalMeshes[rightUpperLeg] = {
+			MeshId = rightUpperLeg.MeshId,
+			TextureID = rightUpperLeg.TextureID,
+			Transparency = rightUpperLeg.Transparency
+		}
+		originalMeshes[rightLowerLeg] = {
+			MeshId = rightLowerLeg.MeshId,
+			Transparency = rightLowerLeg.Transparency
+		}
+		originalMeshes[rightFoot] = {
+			MeshId = rightFoot.MeshId,
+			Transparency = rightFoot.Transparency
+		}
+
+		-- ใส่ Korblox
+		rightUpperLeg.MeshId = KORBLOX.RightUpperLegMesh
+		rightUpperLeg.TextureID = KORBLOX.RightUpperLegTexture
+
+		rightLowerLeg.MeshId = KORBLOX.RightLowerLegMesh
+		rightLowerLeg.Transparency = 1
+
+		rightFoot.MeshId = KORBLOX.RightFootMesh
+		rightFoot.Transparency = 1
+		return
+	end
+
+	-- ==================== R6 ====================
+	local rightLeg = character:FindFirstChild("Right Leg")
+	if rightLeg then
+		-- ลบ mesh เก่า
+		for _, child in ipairs(rightLeg:GetChildren()) do
+			if child:IsA("SpecialMesh") or child:IsA("CharacterMesh") then
+				child:Destroy()
+			end
+		end
+
+		-- ใส่ SpecialMesh ของ Korblox
+		local mesh = Instance.new("SpecialMesh")
+		mesh.Name = "KorbloxMesh"
+		mesh.MeshType = Enum.MeshType.FileMesh
+		mesh.MeshId = KORBLOX.R6MeshId
+		mesh.TextureId = KORBLOX.R6TextureId
+		mesh.Scale = Vector3.new(1, 1, 1)
+		mesh.Parent = rightLeg
+
+		originalMeshes[rightLeg] = {
+			SpecialMesh = mesh
+		}
+	end
+end
+
+local KorbloxToggle = AvatarTab:CreateToggle({
+	Name = "[ 🦿 ]  Character Korblox Leg",
+	CurrentValue = false,
+	Flag = "KorbloxLeftLegFlag",
+	Callback = function(Value)
+		isKorbloxEnabled = Value
+
+		if LocalPlayer.Character then
+			if isKorbloxEnabled then
+				applyKorblox(LocalPlayer.Character)
+			else
+				clearKorblox(LocalPlayer.Character)
+			end
+		end
+
+		if isKorbloxEnabled then
+			if not charAddedConn then
+				charAddedConn = LocalPlayer.CharacterAdded:Connect(function(newChar)
+					newChar:WaitForChild("HumanoidRootPart", 10)
+					task.wait(0.35) -- รอ mesh โหลดเสร็จ
+					if isKorbloxEnabled then
+						applyKorblox(newChar)
+					end
+				end)
+			end
+		else
+			if charAddedConn then
+				charAddedConn:Disconnect()
+				charAddedConn = nil
+			end
+		end
+	end,
+})
+
+local Paragraph = AvatarTab:CreateParagraph({Title = "Enable Toggle Player Avatar And Character", Content = "Enable Toggle Player Avatar And Character Avatar Changer"})
 
 local Divider = AvatarTab:CreateDivider()
 
@@ -2201,10 +2354,6 @@ AvatarTab:CreateSlider({
 local Paragraph = AvatarTab:CreateParagraph({Title = "Enable Fire Head Avatar And Character", Content = "Enable Headless Character - Fire Head Avatar"})
 
 local Divider = AvatarTab:CreateDivider()
-
-local Paragraph = friendTab:CreateParagraph({Title = "Spectator And Return To Your Point", Content = "Spectator And Return To Your Point And Save Point"})
-
-local Divider = friendTab:CreateDivider()
 
 --// === ESP TAB (Local ESP - Rainbow Edition) ===
 local espTab = Window:CreateTab("||   - Solution", "flask-conical")
