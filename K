@@ -669,6 +669,143 @@ local Paragraph = PTab:CreateParagraph({Title = "Flying And Laydown For Building
 
 local Divider = PTab:CreateDivider()
 
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+local swimFlying = false
+local swimSpeed = 50
+local flyConnection = nil
+local SwimFlyToggle
+
+local allStates = {
+    Enum.HumanoidStateType.Climbing, Enum.HumanoidStateType.FallingDown,
+    Enum.HumanoidStateType.Flying, Enum.HumanoidStateType.Freefall,
+    Enum.HumanoidStateType.GettingUp, Enum.HumanoidStateType.Jumping,
+    Enum.HumanoidStateType.Landed, Enum.HumanoidStateType.Physics,
+    Enum.HumanoidStateType.PlatformStanding, Enum.HumanoidStateType.Ragdoll,
+    Enum.HumanoidStateType.Running, Enum.HumanoidStateType.RunningNoPhysics,
+    Enum.HumanoidStateType.Seated, Enum.HumanoidStateType.StrafingNoPhysics,
+    Enum.HumanoidStateType.Swimming
+}
+
+local function toggleSwimFly(state)
+    if swimFlying == state then return end
+    swimFlying = state
+
+    local character = LocalPlayer.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    local rootPart = character and character:FindFirstChild("HumanoidRootPart")
+
+    if swimFlying then
+        if not humanoid or not rootPart then
+            swimFlying = false
+            return
+        end
+
+        for _, s in ipairs(allStates) do
+            humanoid:SetStateEnabled(s, s == Enum.HumanoidStateType.Swimming)
+        end
+        humanoid:ChangeState(Enum.HumanoidStateType.Swimming)
+
+        if flyConnection then
+            flyConnection:Disconnect()
+        end
+
+        flyConnection = RunService.Heartbeat:Connect(function()
+            if not swimFlying then return end
+
+            local char = LocalPlayer.Character
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            local root = char and char:FindFirstChild("HumanoidRootPart")
+            if not hum or not root or hum.Health <= 0 then return end
+
+            if hum:GetState() ~= Enum.HumanoidStateType.Swimming then
+                hum:ChangeState(Enum.HumanoidStateType.Swimming)
+            end
+
+            local moveDirection = hum.MoveDirection
+            if moveDirection.Magnitude > 0 then
+                local camCF = workspace.CurrentCamera.CFrame
+                local relMove = camCF:VectorToObjectSpace(moveDirection)
+                local moveVec = (camCF.LookVector * -relMove.Z) + (camCF.RightVector * relMove.X)
+
+                if moveVec.Magnitude > 0 then
+                    root.AssemblyLinearVelocity = moveVec.Unit * swimSpeed
+                end
+            else
+                root.AssemblyLinearVelocity = Vector3.zero
+            end
+        end)
+    else
+        if flyConnection then
+            flyConnection:Disconnect()
+            flyConnection = nil
+        end
+
+        if rootPart then
+            rootPart.AssemblyLinearVelocity = Vector3.zero
+            rootPart.AssemblyAngularVelocity = Vector3.zero
+        end
+
+        if humanoid then
+            for _, s in ipairs(allStates) do
+                humanoid:SetStateEnabled(s, true)
+            end
+            humanoid.PlatformStand = false
+            humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+        end
+    end
+end
+
+LocalPlayer.CharacterAdded:Connect(function()
+    if swimFlying then
+        toggleSwimFly(false)
+        if SwimFlyToggle and SwimFlyToggle.Set then
+            SwimFlyToggle:Set(false)
+        end
+    end
+end)
+
+SwimFlyToggle = PTab:CreateToggle({
+   Name = "[ 💦 ]  Swimming Flying Mode",
+   CurrentValue = false,
+   Flag = "SwimFlyToggle",
+   Callback = function(Value)
+       toggleSwimFly(Value)
+   end,
+})
+
+local SwimFlyKeybind = PTab:CreateKeybind({
+   Name = "[ 🔑 ]  Toggle Keybind Swimming",
+   CurrentKeybind = "nil",
+   HoldToInteract = false,
+   Flag = "SwimFlyKeybind",
+   Callback = function()
+       if SwimFlyToggle and SwimFlyToggle.Set then
+           SwimFlyToggle:Set(not swimFlying)
+       else
+           toggleSwimFly(not swimFlying)
+       end
+   end,
+})
+
+PTab:CreateSlider({
+   Name = "[ 📏 ]  Slider Swimming Flying",
+   Range = {50, 5000},
+   Increment = 1,
+   Suffix = " Swimming Flying Speed",
+   CurrentValue = 50,
+   Flag = "SwimSpeedSlider",
+   Callback = function(Value)
+       swimSpeed = Value
+   end,
+})
+
+local Paragraph = PTab:CreateParagraph({Title = "Swimming Flying And Laydown For Building And Fly For Style", Content = "Swimming Flying And Laydown For Building And Fly For Style Super Man"})
+
+local Divider = PTab:CreateDivider()
+
 local speedToggle = PTab:CreateToggle({
     Name = "[ 🏃‍♀️ ]  Walking Or Running",
     CurrentValue = false,
