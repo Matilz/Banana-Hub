@@ -2059,6 +2059,8 @@ espTab:CreateButton({
     end
 })
 
+local Paragraph = espTab:CreateParagraph({Title = "The Anti Fling Have A Full Power", Content = "The Anti Fling Have A Full Power And Player"})
+
 local Divider = espTab:CreateDivider()
 
 espTab:CreateButton({
@@ -2077,7 +2079,7 @@ espTab:CreateButton({
     end
 })
 
-local Paragraph = espTab:CreateParagraph({Title = "The Anti Fling / Tic Tac Toe Have A Full Power", Content = "The Anti Fling / Tic Tac Toe Have A Full Power And Player"})
+local Paragraph = espTab:CreateParagraph({Title = "The Tic Tac Toe Have A Full Power", Content = "The Tic Tac Toe Have A Full Power And Player"})
 
 local Divider = espTab:CreateDivider()
 
