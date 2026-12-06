@@ -2139,6 +2139,12 @@ AvatarTab:CreateToggle({
 	Callback = function(Value)
 		headlessEnabled = Value
 		updateHeadlessState()
+        Rayfield:Notify({
+            Title = Value and   "[ 👻 ]  Headless Character" or "[ 👻 ]  Headless Character",
+            Content = Value and "[ ✅ ]  Headless Character ON" or "[ 🛑 ]  Headless Character OFF",
+            Duration = 1,
+            Image = "ghost"
+        })
 	end,
 })
 
@@ -2156,6 +2162,12 @@ AvatarTab:CreateToggle({
 			currentToken += 1
 			clearFireEffects()
 		end
+        Rayfield:Notify({
+            Title = Value and   "[ 🟣 ]  Head Fire Character" or "[ 🟣 ]  Head Fire Character",
+            Content = Value and "[ ✅ ]  Head Fire Character ON" or "[ 🛑 ]  Head Fire Character OFF",
+            Duration = 1,
+            Image = "flame"
+        })
 	end,
 })
 
@@ -2305,6 +2317,12 @@ local KorbloxToggle = AvatarTab:CreateToggle({
 				charAddedConn = nil
 			end
 		end
+        Rayfield:Notify({
+            Title = Value and   "[ 🦿 ]  Character Korblox Leg" or "[ 🦿 ]  Character Korblox Leg",
+            Content = Value and "[ ✅ ]  Character Korblox Leg ON" or "[ 🛑 ]  Character Korblox Leg OFF",
+            Duration = 1,
+            Image = "train-front"
+        })
 	end,
 })
 
