@@ -55,7 +55,70 @@ local Window = Rayfield:CreateWindow({
 local CreditTab = Window:CreateTab("||   - Credit Setting", "badge-info")
 local Divider = CreditTab:CreateDivider()
 
--- สร้าง Label สำหรับแสดงสถานะ (วางไว้ก่อนปุ่ม เพื่อให้อยู่ด้านบน)
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+local function getExecutorInfo()
+	local detectFn = identifyexecutor or getexecutorname
+	if type(detectFn) == "function" then
+		local ok, name, version = pcall(detectFn)
+		if ok and type(name) == "string" and name ~= "" then
+			if type(version) == "string" and version ~= "" then
+				return name .. "   " .. version .. " "
+			end
+			return name
+		end
+	end
+	return "Unknown / Not Detected"
+end
+
+local function getPlayerInfo()
+	if not LocalPlayer then
+		return "Unknown Player"
+	end
+
+	local username = LocalPlayer.Name
+	local displayName = LocalPlayer.DisplayName
+
+	if displayName ~= "" and displayName ~= username then
+		return string.format("%s   ( - %s - )", displayName, username)
+	end
+	return "@" .. username
+end
+
+local function formatNeonPurple(text)
+	return string.format(
+		'<b><stroke color="rgb(110, 0, 210)" joins="miter" thickness="1.5" transparency="0.35"><font color="rgb(195, 75, 255)">%s</font></stroke></b>',
+		text
+	)
+end
+
+local PlayerParagraph = CreditTab:CreateParagraph({
+	Title = formatNeonPurple("Player Detection"),
+	Content = formatNeonPurple("Player: " .. getPlayerInfo()),
+})
+
+local ExecutorParagraph = CreditTab:CreateParagraph({
+	Title = formatNeonPurple("Executor Detection"),
+	Content = formatNeonPurple("Executor:   " .. getExecutorInfo()),
+})
+
+local function refreshInfoParagraphs()
+	PlayerParagraph:Set({
+		Title = formatNeonPurple("Player Detection"),
+		Content = formatNeonPurple("Player:   " .. getPlayerInfo()),
+	})
+
+	ExecutorParagraph:Set({
+		Title = formatNeonPurple("Executor Detection"),
+		Content = formatNeonPurple("Executor:   " .. getExecutorInfo()),
+	})
+end
+
+refreshInfoParagraphs()
+
+local Divider = CreditTab:CreateDivider()
+
 local AnimationStatusLabel = CreditTab:CreateLabel(
    '<font color="rgb(138, 43, 179)"><b> --- </b></font>'
 )
@@ -933,6 +996,220 @@ local Paragraph = PTab:CreateParagraph({Title = "Walking And Running For The Fla
 
 local Divider = PTab:CreateDivider()
 
+local InfiniteJumpEnabled = false
+
+PTab:CreateToggle({
+    Name = "[ 🦘 ]  Infinite Jump Power",
+    CurrentValue = false,
+    Flag = "InfiniteJumpToggle",
+    Callback = function(Value)
+        InfiniteJumpEnabled = Value
+        Rayfield:Notify({
+            Title = Value and   "[ 🦘 ]  Infinite Power Jump On" or "[ 🦘 ]  Infinite Power Jump Off",
+            Content = Value and "[ ✅ ]  Infinite Power Jump On" or "[ 🛑 ]  Infinite Power Jump Off",
+            Duration = 1,
+            Image = "rabbit"
+        })
+        if Value then
+        end
+    end
+})
+
+PTab:CreateSlider({
+    Name = "[ 📏 ]  Slider Jump Power",
+    Range = {50, 5000},
+    Increment = 1,
+    Suffix = " Jumping Power",
+    CurrentValue = 50,
+    Flag = "JumpPowerSlider",
+    Callback = function(Value)
+        local player = game.Players.LocalPlayer
+        if player.Character and player.Character:FindFirstChildOfClass("Humanoid") then
+            player.Character.Humanoid.JumpPower = Value
+        end
+    end
+})
+
+game:GetService("UserInputService").JumpRequest:Connect(function()
+    if InfiniteJumpEnabled then
+        local player = game.Players.LocalPlayer
+        if player.Character and player.Character:FindFirstChildOfClass("Humanoid") then
+            player.Character.Humanoid:ChangeState("Jumping")
+        end
+    end
+end)
+
+local Paragraph = PTab:CreateParagraph({Title = "Infinite Jumpping For Building Style Rabbit", Content = "Infinite Jumpping For Building Style Rabbit And Kangaroo"})
+
+local Divider = PTab:CreateDivider()
+
+local CONFIG = {
+	TOGGLE_KEY = Enum.KeyCode.X,
+	INVISIBILITY_POSITION = Vector3.new(-25.95, 84, 3537.55),
+}
+
+-- Services
+local Players = game:GetService("Players")
+
+-- Variables
+local player = Players.LocalPlayer
+local playerState = {
+	isInvisible = false,
+	toggleKey = CONFIG.TOGGLE_KEY,
+}
+
+local isTogglingInvis = false
+local invisToggle
+
+-- Utility Functions
+local function setCharacterTransparency(character: Model, transparency: number)
+	for _, descendant in ipairs(character:GetDescendants()) do
+		if descendant:IsA("BasePart") or descendant:IsA("Decal") then
+			descendant.Transparency = transparency
+		end
+	end
+end
+
+local function getHumanoidRootPart(): BasePart?
+	local character = player.Character
+	if not character then
+		return nil
+	end
+	return character:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+-- Core Functions
+local function applyInvisibilityState(enable: boolean)
+	if isTogglingInvis then
+		return
+	end
+
+	local character = player.Character
+	if not character then
+		warn("Character not found")
+		return
+	end
+
+	isTogglingInvis = true
+	playerState.isInvisible = enable
+
+	if enable then
+		local rootPart = getHumanoidRootPart()
+		if not rootPart then
+			warn("HumanoidRootPart not found")
+			playerState.isInvisible = false
+			isTogglingInvis = false
+			return
+		end
+
+		local savedCFrame = rootPart.CFrame
+
+		character:MoveTo(CONFIG.INVISIBILITY_POSITION)
+		task.wait(0.15)
+
+		local oldChair = workspace:FindFirstChild("invischair")
+		if oldChair then
+			oldChair:Destroy()
+		end
+
+		local seat = Instance.new("Seat")
+		seat.Name = "invischair"
+		seat.Anchored = false
+		seat.CanCollide = false
+		seat.Transparency = 1
+		seat.Position = CONFIG.INVISIBILITY_POSITION
+		seat.Parent = workspace
+
+		local weld = Instance.new("Weld")
+		weld.Part0 = seat
+		weld.Part1 = character:FindFirstChild("Torso") or character:FindFirstChild("UpperTorso")
+		weld.Parent = seat
+
+		task.wait()
+		seat.CFrame = savedCFrame
+
+		setCharacterTransparency(character, 0.5)
+	else
+		local invisChair = workspace:FindFirstChild("invischair")
+		if invisChair then
+			invisChair:Destroy()
+		end
+
+		if player.Character then
+			setCharacterTransparency(player.Character, 0)
+		end
+	end
+
+	task.wait(0.2)
+	isTogglingInvis = false
+end
+
+local function triggerInvisibilityFromKeybind()
+	if isTogglingInvis then
+		return
+	end
+
+	local nextState = not playerState.isInvisible
+	if invisToggle then
+		pcall(function()
+			invisToggle:Set(nextState)
+		end)
+	end
+	applyInvisibilityState(nextState)
+end
+
+local function resetPlayerState()
+	playerState.isInvisible = false
+	isTogglingInvis = false
+
+	local invisChair = workspace:FindFirstChild("invischair")
+	if invisChair then
+		invisChair:Destroy()
+	end
+
+	if player.Character then
+		setCharacterTransparency(player.Character, 0)
+	end
+
+	if invisToggle then
+		pcall(function()
+			invisToggle:Set(false)
+		end)
+	end
+end
+
+invisToggle = PTab:CreateToggle({
+	Name = "[ 👻 ]  Invisibility Character",
+	CurrentValue = false,
+	Flag = "InvisibilityToggle",
+	Callback = function(Value)
+		if Value ~= playerState.isInvisible then
+			applyInvisibilityState(Value)
+		end
+	end,
+})
+
+player.CharacterAdded:Connect(function()
+	resetPlayerState()
+end)
+
+Players.PlayerRemoving:Connect(function(leavingPlayer: Player)
+	if leavingPlayer == player then
+		local invisChair = workspace:FindFirstChild("invischair")
+		if invisChair then
+			invisChair:Destroy()
+		end
+	end
+end)
+
+if not player.Character then
+	player.CharacterAdded:Wait()
+end
+
+local Paragraph = PTab:CreateParagraph({Title = "The Invisible Is For Prank The Player Funny", Content = "The Invisible Is For Prank The Player Funny And Scared"})
+
+local Divider = PTab:CreateDivider()
+
 local SittingEnabled = false
 local SitConnection = nil
 local player = game.Players.LocalPlayer
@@ -1001,53 +1278,6 @@ local Toggle = PTab:CreateToggle({
 })
 
 local Paragraph = PTab:CreateParagraph({Title = "Sitting For Playing Any Status Map", Content = "Sitting For Playing Any Status Mapping"})
-
-local Divider = PTab:CreateDivider()
-
-local InfiniteJumpEnabled = false
-
-PTab:CreateToggle({
-    Name = "[ 🦘 ]  Infinite Jump Power",
-    CurrentValue = false,
-    Flag = "InfiniteJumpToggle",
-    Callback = function(Value)
-        InfiniteJumpEnabled = Value
-        Rayfield:Notify({
-            Title = Value and   "[ 🦘 ]  Infinite Power Jump On" or "[ 🦘 ]  Infinite Power Jump Off",
-            Content = Value and "[ ✅ ]  Infinite Power Jump On" or "[ 🛑 ]  Infinite Power Jump Off",
-            Duration = 1,
-            Image = "rabbit"
-        })
-        if Value then
-        end
-    end
-})
-
-PTab:CreateSlider({
-    Name = "[ 📏 ]  Slider Jump Power",
-    Range = {50, 5000},
-    Increment = 1,
-    Suffix = " Jumping Power",
-    CurrentValue = 50,
-    Flag = "JumpPowerSlider",
-    Callback = function(Value)
-        local player = game.Players.LocalPlayer
-        if player.Character and player.Character:FindFirstChildOfClass("Humanoid") then
-            player.Character.Humanoid.JumpPower = Value
-        end
-    end
-})
-
-game:GetService("UserInputService").JumpRequest:Connect(function()
-    if InfiniteJumpEnabled then
-        local player = game.Players.LocalPlayer
-        if player.Character and player.Character:FindFirstChildOfClass("Humanoid") then
-            player.Character.Humanoid:ChangeState("Jumping")
-        end
-    end
-end)
-
-local Paragraph = PTab:CreateParagraph({Title = "Infinite Jumpping For Building Style Rabbit", Content = "Infinite Jumpping For Building Style Rabbit And Kangaroo"})
 
 local Divider = PTab:CreateDivider()
 
@@ -3210,4 +3440,4 @@ espTab:CreateToggle({
 
 local Paragraph = espTab:CreateParagraph({Title = "ESP Player / Friend And Look", Content = "ESP Player / Friend Friend And Looking"})
 
-local Divider = espTab:CreateDivider()
+local Divider = espTab:CreateDivider()print("Welcome to Real")
