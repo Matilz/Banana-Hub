@@ -75,16 +75,6 @@ local Button = LoaderTab:CreateButton({
        
        local Paragraph = LoaderTab:CreateParagraph({Title = "Click Scripter Loader For Run - Execute Script", Content = "Click Scripter Loader For Run - Execute Script"})
        local Divider = LoaderTab:CreateDivider()
-       local Section = LoaderTab:CreateSection("{ ( - Script Akari All Mapping - ) }")
-       LoaderTab:CreateButton({Name = "||   - Akari Hub   |   All Mapping - 🟢 - [ - Best Script - ]",Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Matilz/Banana-Hub/refs/heads/main/Test%20K"))() end})
-       
-       local Paragraph = LoaderTab:CreateParagraph({Title = "Click Scripter Loader For Run - Execute Script", Content = "Click Scripter Loader For Run - Execute Script"})
-       local Divider = LoaderTab:CreateDivider()
-       local Section = LoaderTab:CreateSection("{ ( - Script Akari All Mapping - ) }")
-       LoaderTab:CreateButton({Name = "||   - Akari Hub   |   All Mapping - 🟢 - [ - Best Script - ]",Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Matilz/Banana-Hub/refs/heads/main/K"))() end})
-       
-       local Paragraph = LoaderTab:CreateParagraph({Title = "Click Scripter Loader For Run - Execute Script", Content = "Click Scripter Loader For Run - Execute Script"})
-       local Divider = LoaderTab:CreateDivider()
        local Section = LoaderTab:CreateSection("{ ( - Script Akari Curser Mouse Akari - ) }")
        LoaderTab:CreateButton({Name = "||   - Akari Hub   |   Curser Mouse Akari ",Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Matilz/Akari/refs/heads/main/Curser%20Akari"))() end})
        
@@ -110,8 +100,8 @@ local Button = LoaderTab:CreateButton({
        
        local Paragraph = LoaderTab:CreateParagraph({Title = "Click Scripter Loader For Run - Execute Script", Content = "Click Scripter Loader For Run - Execute Script"})
        local Divider = LoaderTab:CreateDivider()
-       local Section = LoaderTab:CreateSection("{ ( - Script Akari Executor  [ - 2 - ]  Script - ) }")
-       LoaderTab:CreateButton({Name = "||   - Akari Hub   |   Executor  [ - 2 - ]  Script ",Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Matilz/Akari/refs/heads/main/Executor2"))() end})
+       local Section = LoaderTab:CreateSection("{ ( - Script Akari Server Side  Script - ) }")
+       LoaderTab:CreateButton({Name = "||   - Akari Hub   |   Server Side  Script ",Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Matilz/Akari/refs/heads/main/Executor2"))() end})
        
        local Paragraph = LoaderTab:CreateParagraph({Title = "Click Scripter Loader For Run - Execute Script", Content = "Click Scripter Loader For Run - Execute Script"})
        local Divider = LoaderTab:CreateDivider()
@@ -142,13 +132,14 @@ local Button = LoaderSTab:CreateButton({
        local Section = LoaderSTab:CreateSection("")
        local Section = LoaderSTab:CreateSection("")
        local Divider = LoaderSTab:CreateDivider()
-       local Section = LoaderSTab:CreateSection("{ ( - Script Akari All Mapping - ) }")
-       LoaderSTab:CreateButton({Name = "||   - Akari Hub   |   All Mapping - 🟢 - [ - Best Script - ]",Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Matilz/Banana-Hub/refs/heads/main/Test%20K"))() end})
+       local Section = LoaderSTab:CreateSection("{ ( - Script Akari Favorite Zone - ) }")
+       LoaderSTab:CreateButton({Name = "||   - Akari Hub   |   Altra Mapping  [ - Best Script - ]",Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Matilz/Banana-Hub/refs/heads/main/K"))() end})
        
        local Paragraph = LoaderSTab:CreateParagraph({Title = "Click Scripter Loader For Run - Execute Script", Content = "Click Scripter Loader For Run - Execute Script"})
        local Divider = LoaderSTab:CreateDivider()
+       local Section = LoaderSTab:CreateSection("")
        local Section = LoaderSTab:CreateSection("{ ( - Script Akari All Mapping - ) }")
-       LoaderSTab:CreateButton({Name = "||   - Akari Hub   |   All Mapping - 🟢 - [ - Best Script - ]",Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Matilz/Banana-Hub/refs/heads/main/K"))() end})
+       LoaderSTab:CreateButton({Name = "||   - Akari Hub   |   All Mapping  [ - Best Script - ]",Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Matilz/Banana-Hub/refs/heads/main/Test%20K"))() end})
        
        local Paragraph = LoaderSTab:CreateParagraph({Title = "Click Scripter Loader For Run - Execute Script", Content = "Click Scripter Loader For Run - Execute Script"})
        local Divider = LoaderSTab:CreateDivider()
