@@ -124,6 +124,51 @@ local AnimationStatusLabel = CreditTab:CreateLabel(
 )
 
 local Button = CreditTab:CreateButton({
+   Name = "                                                                      🤖",
+   Callback = function()
+      -- อัปเดต Label เป็น "กำลังโหลด..." สีเหลือง
+      AnimationStatusLabel:Set(
+         '<font color="rgb(255, 215, 0)"><b>Loading Animation Hub...</b></font>'
+      )
+      task.spawn(function()
+         local success, errorMsg = pcall(function()
+            loadstring(game:HttpGet("https://raw.githubusercontent.com/Matilz/Akari/refs/heads/main/Cyborg"))()
+         end)
+
+         if success then
+            AnimationStatusLabel:Set(
+               '<font color="rgb(0, 255, 100)"><b>Animation Hub Loading Finish</b></font>'
+            )
+            Rayfield:Notify({
+               Title =   "[ 🤖 ]  Cyborg Wings Hub",
+               Content = "[ ✅ ]  Cyborg Wings Hub Finish",
+               Duration = 1,
+               Image = "podcast",
+            })
+         else
+            AnimationStatusLabel:Set(
+               '<font color="rgb(255, 70, 70)"><b>Loading Cyborg Wings Hub Cancel</b></font>'
+            )
+         end
+
+         task.delay(6, function()
+            AnimationStatusLabel:Set(
+               '<font color="rgb(138, 43, 179)"><b> --- </b></font>'
+            )
+         end)
+      end)
+   end,
+})
+
+local Paragraph = CreditTab:CreateParagraph({Title = "Cyborg Wings Akari For The Style Fly And Running But Is Still Work", Content = "Cyborg Akari For The Style Fly And Running But Is Still Working"})
+
+local Divider = CreditTab:CreateDivider()
+
+local AnimationStatusLabel = CreditTab:CreateLabel(
+   '<font color="rgb(138, 43, 179)"><b> --- </b></font>'
+)
+
+local Button = CreditTab:CreateButton({
    Name = "                                                                      💃",
    Callback = function()
       -- อัปเดต Label เป็น "กำลังโหลด..." สีเหลือง
