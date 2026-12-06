@@ -507,176 +507,25 @@ local function toggleSpeed(on)
     })
 end
 
--- Services
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local player = Players.LocalPlayer
+
+-- ================== Settings ==================
 local flying = false
-local layingMode = true        -- true = นอน, false = ยืนปกติ
+local layingMode = false     -- Invincible (นอน)
+local swimMode = false       -- Swimming
+local spinMode = false       -- Spinning
 local flySpeed = 50
+local spinRate = 22
+
 local flyConnection
 local bodyVelocity
 local bodyGyro
 
-local function updateFly()
-    local character = player.Character
-    if not character or not flying then return end
-    
-    local humanoidRootPart = character:FindFirstChild("HumanoidRootPart")
-    if not humanoidRootPart then return end
-    
-    local camera = workspace.CurrentCamera
-    local horizontal = Vector3.new(0, 0, 0)
-    local vertical = 0
-
-    -- Horizontal Movement
-    if UserInputService:IsKeyDown(Enum.KeyCode.W) then
-        horizontal = horizontal + camera.CFrame.LookVector
-    end
-    if UserInputService:IsKeyDown(Enum.KeyCode.S) then
-        horizontal = horizontal - camera.CFrame.LookVector
-    end
-    if UserInputService:IsKeyDown(Enum.KeyCode.A) then
-        horizontal = horizontal - camera.CFrame.RightVector
-    end
-    if UserInputService:IsKeyDown(Enum.KeyCode.D) then
-        horizontal = horizontal + camera.CFrame.RightVector
-    end
-
-    -- Vertical Movement
-    if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
-        vertical = 1
-    elseif UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
-        vertical = -1
-    end
-
-    local moveDir = (horizontal + Vector3.new(0, vertical, 0)).Unit
-    if moveDir.Magnitude > 0 then
-        bodyVelocity.Velocity = moveDir * flySpeed
-    else
-        bodyVelocity.Velocity = Vector3.new(0, 0, 0)
-    end
-
-    -- === Rotation Logic ===
-    local lookDir = camera.CFrame.LookVector
-
-    if layingMode then
-        -- === โหมดนอน ===
-        local targetCFrame = CFrame.lookAt(humanoidRootPart.Position, humanoidRootPart.Position + lookDir) 
-                            * CFrame.Angles(math.rad(-90), 0, 0)  -- นอนหงาย
-        bodyGyro.CFrame = targetCFrame
-    else
-        -- === โหมดปกติ (ยืน) ===
-        local targetCFrame = CFrame.lookAt(humanoidRootPart.Position, humanoidRootPart.Position + lookDir)
-        bodyGyro.CFrame = targetCFrame
-    end
-end
-
--- ================== Flying Toggle ==================
-local FlyToggle = PTab:CreateToggle({
-    Name = "[ 🪁 ]  Flying Gravity Mode",
-    CurrentValue = false,
-    Flag = "FlyEnabled",
-    Callback = function(Value)
-        flying = Value
-
-        Rayfield:Notify({
-            Title = Value and   "[ 🪁 ]  Flying Mode ON" or "[ 🪁 ]  Flying Mode OFF",
-            Content = Value and "[ ✅ ]  Click Flying ON" or "[ 🛑 ]  Click Flying OFF",
-            Duration = 1,
-            Image = "luggage"
-        })
-
-        local character = player.Character
-        if not character then return end
-        
-        local humanoid = character:FindFirstChild("Humanoid")
-        local hrp = character:FindFirstChild("HumanoidRootPart")
-        if not humanoid or not hrp then return end
-
-        if Value then
-            humanoid.PlatformStand = true
-            humanoid.AutoRotate = false
-
-            -- BodyVelocity
-            bodyVelocity = Instance.new("BodyVelocity")
-            bodyVelocity.Name = "FlyVelocity"
-            bodyVelocity.MaxForce = Vector3.new(9e9, 9e9, 9e9)
-            bodyVelocity.Velocity = Vector3.new(0, 0, 0)
-            bodyVelocity.Parent = hrp
-
-            -- BodyGyro
-            bodyGyro = Instance.new("BodyGyro")
-            bodyGyro.Name = "FlyGyro"
-            bodyGyro.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
-            bodyGyro.P = 3000
-            bodyGyro.D = 500
-            bodyGyro.Parent = hrp
-
-            flyConnection = RunService.Heartbeat:Connect(updateFly)
-        else
-            humanoid.PlatformStand = false
-            humanoid.AutoRotate = true
-
-            if bodyVelocity then bodyVelocity:Destroy() bodyVelocity = nil end
-            if bodyGyro then bodyGyro:Destroy() bodyGyro = nil end
-            if flyConnection then flyConnection:Disconnect() flyConnection = nil end
-        end
-    end,
-})
-
-local LayingToggle = PTab:CreateToggle({
-    Name = "[ 🛌 ]  Invincible Flying Mode",
-    CurrentValue = true,
-    Flag = "LayingMode",
-    Callback = function(Value)
-        layingMode = Value
-        Rayfield:Notify({
-            Title = Value and   "[ 🛌 ]  Laying Flying ON" or "[ 🛌 ]  Laying Flying OFF",
-            Content = Value and "[ ✅ ]  Click Lay Flying ON"  or "[ 🛑 ]  Click Lay Flying OFF",
-            Duration = 1,
-            Image = "bed-double"
-        })
-    end,
-})
-
-local FlyKeybind = PTab:CreateKeybind({
-    Name = "[ 🔑 ]  Toggle Keybind Flying",
-    CurrentKeybind = "",
-    HoldToInteract = false,
-    Flag = "FlyKeybind",
-    Callback = function()
-        FlyToggle:Set(not flying)
-    end,
-})
-
--- Speed Slider
-local SpeedSlider = PTab:CreateSlider({
-    Name = "[ 📏 ]  Slider Flying Speed",
-    Range = {50, 5000},
-    Increment = 5,
-    Suffix = " Flying Speed",
-    CurrentValue = 50,
-    Flag = "FlySpeed",
-    Callback = function(Value)
-        flySpeed = Value
-    end,
-})
-
-local Paragraph = PTab:CreateParagraph({Title = "Flying And Laydown For Building And Fly For Style", Content = "Flying And Laydown For Building And Fly For Style Super Man"})
-
-local Divider = PTab:CreateDivider()
-
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local LocalPlayer = Players.LocalPlayer
-
-local swimFlying = false
-local swimSpeed = 50
-local flyConnection = nil
-local SwimFlyToggle
+local FlyToggle, LayingToggle, SwimToggle, SpinToggle
 
 local allStates = {
     Enum.HumanoidStateType.Climbing, Enum.HumanoidStateType.FallingDown,
@@ -689,340 +538,372 @@ local allStates = {
     Enum.HumanoidStateType.Swimming
 }
 
-local function toggleSwimFly(state)
-    if swimFlying == state then return end
-    swimFlying = state
+local function getParts()
+    local character = player.Character
+    if not character then return end
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    local hrp = character:FindFirstChild("HumanoidRootPart")
+    return humanoid, hrp
+end
 
-    local character = LocalPlayer.Character
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-    local rootPart = character and character:FindFirstChild("HumanoidRootPart")
+-- เปิด/ปิดสถานะว่ายน้ำ
+local function applySwimState(on)
+    local humanoid = getParts()
+    if not humanoid then return end
 
-    if swimFlying then
-        if not humanoid or not rootPart then
-            swimFlying = false
-            return
-        end
-
+    if on then
+        humanoid.PlatformStand = false
         for _, s in ipairs(allStates) do
             humanoid:SetStateEnabled(s, s == Enum.HumanoidStateType.Swimming)
         end
         humanoid:ChangeState(Enum.HumanoidStateType.Swimming)
-
-        if flyConnection then
-            flyConnection:Disconnect()
-        end
-
-        flyConnection = RunService.Heartbeat:Connect(function()
-            if not swimFlying then return end
-
-            local char = LocalPlayer.Character
-            local hum = char and char:FindFirstChildOfClass("Humanoid")
-            local root = char and char:FindFirstChild("HumanoidRootPart")
-            if not hum or not root or hum.Health <= 0 then return end
-
-            if hum:GetState() ~= Enum.HumanoidStateType.Swimming then
-                hum:ChangeState(Enum.HumanoidStateType.Swimming)
-            end
-
-            local moveDirection = hum.MoveDirection
-            if moveDirection.Magnitude > 0 then
-                local camCF = workspace.CurrentCamera.CFrame
-                local relMove = camCF:VectorToObjectSpace(moveDirection)
-                local moveVec = (camCF.LookVector * -relMove.Z) + (camCF.RightVector * relMove.X)
-
-                if moveVec.Magnitude > 0 then
-                    root.AssemblyLinearVelocity = moveVec.Unit * swimSpeed
-                end
-            else
-                root.AssemblyLinearVelocity = Vector3.zero
-            end
-        end)
     else
-        if flyConnection then
-            flyConnection:Disconnect()
-            flyConnection = nil
+        for _, s in ipairs(allStates) do
+            humanoid:SetStateEnabled(s, true)
         end
-
-        if rootPart then
-            rootPart.AssemblyLinearVelocity = Vector3.zero
-            rootPart.AssemblyAngularVelocity = Vector3.zero
-        end
-
-        if humanoid then
-            for _, s in ipairs(allStates) do
-                humanoid:SetStateEnabled(s, true)
-            end
-            humanoid.PlatformStand = false
-            humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+        humanoid.PlatformStand = flying
+        if flying then
+            humanoid:ChangeState(Enum.HumanoidStateType.Physics)
         end
     end
 end
 
-LocalPlayer.CharacterAdded:Connect(function()
-    if swimFlying then
-        toggleSwimFly(false)
-        if SwimFlyToggle and SwimFlyToggle.Set then
-            SwimFlyToggle:Set(false)
+-- ================== Fly Update ==================
+local spinAngle = 0
+
+local function updateFly(dt)
+    if not flying then return end
+    dt = dt or 0.016
+
+    local humanoid, hrp = getParts()
+    if not humanoid or not hrp or humanoid.Health <= 0 then return end
+    if not bodyVelocity or not bodyGyro then return end
+
+    local camera = workspace.CurrentCamera
+    if not camera then return end
+
+    -- ถ้า BodyMover ถูกลบ/ถอดออกจากตัวละคร ให้ใส่กลับ
+    if bodyVelocity.Parent ~= hrp then bodyVelocity.Parent = hrp end
+    if bodyGyro.Parent ~= hrp then bodyGyro.Parent = hrp end
+
+    -- โหมดว่ายน้ำต้องไม่ PlatformStand (ยกเว้นตอนหมุน), โหมดอื่นต้อง PlatformStand
+    local wantPlatformStand = not (swimMode and not spinMode)
+    if humanoid.PlatformStand ~= wantPlatformStand then
+        humanoid.PlatformStand = wantPlatformStand
+    end
+    -- โหมดว่ายน้ำให้ Humanoid หมุนตัวเอง (ท่าว่ายถึงจะถูกต้อง) โหมดอื่นปิด AutoRotate
+    local wantAutoRotate = swimMode and not spinMode
+    if humanoid.AutoRotate ~= wantAutoRotate then
+        humanoid.AutoRotate = wantAutoRotate
+    end
+
+    local horizontal = Vector3.zero
+    local vertical = 0
+
+    if UserInputService:IsKeyDown(Enum.KeyCode.W) then
+        horizontal += camera.CFrame.LookVector
+    end
+    if UserInputService:IsKeyDown(Enum.KeyCode.S) then
+        horizontal -= camera.CFrame.LookVector
+    end
+    if UserInputService:IsKeyDown(Enum.KeyCode.A) then
+        horizontal -= camera.CFrame.RightVector
+    end
+    if UserInputService:IsKeyDown(Enum.KeyCode.D) then
+        horizontal += camera.CFrame.RightVector
+    end
+
+    if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
+        vertical = 1
+    elseif UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
+        vertical = -1
+    end
+
+    -- โหมดว่ายน้ำ: ใช้ MoveDirection ของ Humanoid (รองรับมือถือ/จอย) แทนการอ่านปุ่มตรงๆ
+    local moveDirection = humanoid.MoveDirection
+    local useMoveDirection = (swimMode and not spinMode) or horizontal.Magnitude == 0
+    if useMoveDirection then
+        if moveDirection.Magnitude > 0 then
+            local relMove = camera.CFrame:VectorToObjectSpace(moveDirection)
+            horizontal = (camera.CFrame.LookVector * -relMove.Z) + (camera.CFrame.RightVector * relMove.X)
+        elseif swimMode and not spinMode then
+            horizontal = Vector3.zero
         end
     end
-end)
 
-SwimFlyToggle = PTab:CreateToggle({
-   Name = "[ 🏊🏻‍♀️ ]  Swimming Flying Mode",
-   CurrentValue = false,
-   Flag = "SwimFlyToggle",
-   Callback = function(Value)
-       toggleSwimFly(Value)
-       Rayfield:Notify({
-            Title = Value and   "[ 🏊🏻‍♀️ ]  Flying Mode ON" or "[ 🏊🏻‍♀️ ]  Flying Mode OFF",
-            Content = Value and "[ ✅ ]  Click Flying ON" or "[ 🛑 ]  Click Flying OFF",
+    local dir = horizontal + Vector3.new(0, vertical, 0)
+    if dir.Magnitude > 0 then
+        bodyVelocity.Velocity = dir.Unit * flySpeed
+    else
+        bodyVelocity.Velocity = Vector3.zero
+    end
+
+    -- === Rotation Logic (ลำดับความสำคัญ: Spin > Swim > Laying > ปกติ) ===
+    local lookDir = camera.CFrame.LookVector
+
+    if spinMode then
+        -- หมุนด้วย CFrame รอบแกน Y โดยตรง: ตัวตั้งตรงตลอด ไม่เอียง/ไม่ตีลังกาจากการชน
+        bodyGyro.MaxTorque = Vector3.zero
+        spinAngle = (spinAngle + spinRate * dt) % (math.pi * 2)
+        hrp.AssemblyAngularVelocity = Vector3.zero
+        hrp.CFrame = CFrame.new(hrp.Position) * CFrame.Angles(0, spinAngle, 0)
+        bodyGyro.CFrame = hrp.CFrame
+    else
+        bodyGyro.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+
+        local base = CFrame.lookAt(hrp.Position, hrp.Position + lookDir)
+
+        if swimMode then
+            if humanoid:GetState() ~= Enum.HumanoidStateType.Swimming then
+                humanoid:ChangeState(Enum.HumanoidStateType.Swimming)
+            end
+            -- ไม่บังคับทิศด้วย Gyro ปล่อยให้ท่าว่ายน้ำของ Humanoid จัดการเอง
+            bodyGyro.MaxTorque = Vector3.zero
+        elseif layingMode then
+            bodyGyro.CFrame = base * CFrame.Angles(math.rad(-90), 0, 0)
+        else
+            bodyGyro.CFrame = base
+        end
+    end
+end
+
+local function cleanupFly()
+    if flyConnection then flyConnection:Disconnect() flyConnection = nil end
+    if bodyVelocity then bodyVelocity:Destroy() bodyVelocity = nil end
+    if bodyGyro then bodyGyro:Destroy() bodyGyro = nil end
+
+    local humanoid, hrp = getParts()
+    if hrp then
+        hrp.AssemblyLinearVelocity = Vector3.zero
+        hrp.AssemblyAngularVelocity = Vector3.zero
+
+        -- จัดตัวให้ตั้งตรง (กันค้างท่านอน/เอียงจากโหมดนอนหรือโหมดหมุน)
+        local look = hrp.CFrame.LookVector
+        local flat = Vector3.new(look.X, 0, look.Z)
+        if flat.Magnitude > 0.01 then
+            hrp.CFrame = CFrame.lookAt(hrp.Position, hrp.Position + flat.Unit)
+        end
+    end
+    if humanoid then
+        for _, s in ipairs(allStates) do
+            humanoid:SetStateEnabled(s, true)
+        end
+        humanoid.PlatformStand = false
+        humanoid.AutoRotate = true
+        humanoid.Sit = false
+        -- ดันออกจากสถานะ PlatformStanding/Physics เพื่อให้ลุกขึ้นยืนได้
+        humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+        task.defer(function()
+            if humanoid.Parent and not flying then
+                humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+            end
+        end)
+    end
+end
+
+-- ================== Mode Manager ==================
+-- Invincible / Swimming / Spinning เลือกได้ทีละโหมด (เปิดอันใหม่ อันเก่าจะปิดเอง)
+local suppress = false
+
+local function onModeChanged()
+    local humanoid, hrp = getParts()
+    if not flying or not humanoid or not hrp then return end
+
+    -- ล้างแรงที่ค้างจากโหมดก่อนหน้า
+    hrp.AssemblyAngularVelocity = Vector3.zero
+    hrp.AssemblyLinearVelocity = Vector3.zero
+
+    -- จัดตัวให้ตั้งตรง กันตัวเอียง/หมุนค้างจากโหมดนอนหรือโหมดหมุน
+    local look = hrp.CFrame.LookVector
+    local flat = Vector3.new(look.X, 0, look.Z)
+    if flat.Magnitude > 0.01 then
+        hrp.CFrame = CFrame.lookAt(hrp.Position, hrp.Position + flat.Unit)
+    end
+
+    if bodyGyro then
+        -- ตั้งเป้าหมาย Gyro เป็นท่าปัจจุบันก่อนเปิดแรง กันตัวสะบัดไปหาค่าเก่า
+        bodyGyro.CFrame = hrp.CFrame
+        bodyGyro.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+    end
+
+    applySwimState(swimMode)
+end
+
+local function setMode(mode, value)
+    local wasLay, wasSwim, wasSpin = layingMode, swimMode, spinMode
+
+    if value then
+        layingMode = (mode == "lay")
+        swimMode = (mode == "swim")
+        spinMode = (mode == "spin")
+    elseif mode == "lay" then
+        layingMode = false
+    elseif mode == "swim" then
+        swimMode = false
+    else
+        spinMode = false
+    end
+
+    -- อัปเดตหน้าปุ่มของโหมดที่ถูกปิดอัตโนมัติ (ไม่ให้ callback ทำงานซ้ำ)
+    suppress = true
+    if mode ~= "lay" and wasLay and LayingToggle then
+        pcall(function() LayingToggle:Set(false) end)
+    end
+    if mode ~= "swim" and wasSwim and SwimToggle then
+        pcall(function() SwimToggle:Set(false) end)
+    end
+    if mode ~= "spin" and wasSpin and SpinToggle then
+        pcall(function() SpinToggle:Set(false) end)
+    end
+    suppress = false
+
+    onModeChanged()
+end
+
+LayingToggle = PTab:CreateToggle({
+    Name = "[ 🛌 ]  Invincible Flying Mode",
+    CurrentValue = false,
+    Flag = "LayingMode",
+    Callback = function(Value)
+        if suppress then return end
+        setMode("lay", Value)
+        Rayfield:Notify({
+            Title = Value and   "[ 🛌 ]  Invincible Flying Mode" or "[ 🛌 ]  Invincible Flying Mode",
+            Content = Value and "[ ✅ ]  Invincible Flying Mode ON"  or "[ 🛑 ]  Invincible Flying Mode OFF",
+            Duration = 1,
+            Image = "bed-double"
+        })
+    end,
+})
+
+SwimToggle = PTab:CreateToggle({
+    Name = "[ 🏊🏻‍♀️ ]  Swimming Flying Mode",
+    CurrentValue = false,
+    Flag = "SwimMode",
+    Callback = function(Value)
+        if suppress then return end
+        setMode("swim", Value)
+
+        Rayfield:Notify({
+            Title = Value and   "[ 🏊🏻‍♀️ ]  Swimming Flying Mode" or "[ 🏊🏻‍♀️ ]  Swimming Flying Mode",
+            Content = Value and "[ ✅ ]  Swimming Flying Mode ON" or "[ 🛑 ]  Swimming Flying Mode OFF",
             Duration = 1,
             Image = "person-swimming"
         })
-   end,
+    end,
 })
 
-local SwimFlyKeybind = PTab:CreateKeybind({
-   Name = "[ 🔑 ]  Toggle Keybind Swimming",
-   CurrentKeybind = "",
-   HoldToInteract = false,
-   Flag = "SwimFlyKeybind",
-   Callback = function()
-       if SwimFlyToggle and SwimFlyToggle.Set then
-           SwimFlyToggle:Set(not swimFlying)
-       else
-           toggleSwimFly(not swimFlying)
-       end
-   end,
-})
+SpinToggle = PTab:CreateToggle({
+    Name = "[ 🌪️ ]  Spinning Fly Mode",
+    CurrentValue = false,
+    Flag = "SpinMode",
+    Callback = function(Value)
+        if suppress then return end
+        setMode("spin", Value)
 
-PTab:CreateSlider({
-   Name = "[ 📏 ]  Slider Swimming Flying",
-   Range = {50, 5000},
-   Increment = 1,
-   Suffix = " Swimming Flying Speed",
-   CurrentValue = 50,
-   Flag = "SwimSpeedSlider",
-   Callback = function(Value)
-       swimSpeed = Value
-   end,
-})
-
-local Paragraph = PTab:CreateParagraph({Title = "Swimming Flying And Laydown For Building And Fly For Style", Content = "Swimming Flying And Laydown For Building And Fly For Style Super Man"})
-
-local Divider = PTab:CreateDivider()
-
--- Services
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
-
-local player = Players.LocalPlayer
-
--- Spin Fly Settings
-local spinFlying = false
-local spinFlySpeed = 50     -- ความเร็วการบิน
-local spinRate = 22         -- ความเร็วการหมุนรอบแกน Y (เร็วขึ้นเล็กน้อย)
-
-local spinConnection
-local bodyVelocity
-local SpinFlyToggle
-
-local function cleanupSpinFly(hrp, humanoid)
-	if spinConnection then
-		spinConnection:Disconnect()
-		spinConnection = nil
-	end
-	if bodyVelocity then
-		bodyVelocity:Destroy()
-		bodyVelocity = nil
-	end
-	if hrp then
-		for _, child in ipairs(hrp:GetChildren()) do
-			if child.Name == "SpinFlyVelocity" or child.Name == "SpinFlyGyro" then
-				child:Destroy()
-			end
-		end
-		hrp.AssemblyLinearVelocity = Vector3.zero
-		hrp.AssemblyAngularVelocity = Vector3.zero
-	end
-	if humanoid then
-		humanoid.PlatformStand = false
-		humanoid.AutoRotate = true
-	end
-end
-
-local function getMoveDirection()
-	local camera = workspace.CurrentCamera
-	if not camera then return Vector3.zero end
-
-	local horizontal = Vector3.zero
-	local vertical = 0
-
-	if UserInputService:IsKeyDown(Enum.KeyCode.W) then
-		horizontal += camera.CFrame.LookVector
-	end
-	if UserInputService:IsKeyDown(Enum.KeyCode.S) then
-		horizontal -= camera.CFrame.LookVector
-	end
-	if UserInputService:IsKeyDown(Enum.KeyCode.A) then
-		horizontal -= camera.CFrame.RightVector
-	end
-	if UserInputService:IsKeyDown(Enum.KeyCode.D) then
-		horizontal += camera.CFrame.RightVector
-	end
-
-	if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
-		vertical = 1
-	elseif UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
-		vertical = -1
-	end
-
-	local dir = horizontal + Vector3.new(0, vertical, 0)
-	if dir.Magnitude > 0 then
-		return dir.Unit
-	end
-	return Vector3.zero
-end
-
-local function updateSpinFly()
-	if not spinFlying then return end
-
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local hrp = character and character:FindFirstChild("HumanoidRootPart")
-	if not character or not humanoid or not hrp or humanoid.Health <= 0 then return end
-
-	if not humanoid.PlatformStand then
-		humanoid.PlatformStand = true
-	end
-	if humanoid.AutoRotate then
-		humanoid.AutoRotate = false
-	end
-
-	if not bodyVelocity or not bodyVelocity.Parent then
-		bodyVelocity = Instance.new("BodyVelocity")
-		bodyVelocity.Name = "SpinFlyVelocity"
-		bodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-		bodyVelocity.P = 1250
-		bodyVelocity.Parent = hrp
-	end
-
-	local moveDir = getMoveDirection()
-	bodyVelocity.Velocity = moveDir * spinFlySpeed
-
-	-- หมุนรอบแกน Y แบบปกติและไวขึ้นเล็กน้อย
-	hrp.AssemblyAngularVelocity = Vector3.new(0, spinRate, 0)
-end
-
-local function setSpinFly(state)
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local hrp = character and character:FindFirstChild("HumanoidRootPart")
-
-	if state then
-		if not character or not humanoid or not hrp or humanoid.Health <= 0 then
-			spinFlying = false
-			return
-		end
-
-		cleanupSpinFly(hrp, humanoid)
-		spinFlying = true
-
-		humanoid.PlatformStand = true
-		humanoid.AutoRotate = false
-
-		bodyVelocity = Instance.new("BodyVelocity")
-		bodyVelocity.Name = "SpinFlyVelocity"
-		bodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-		bodyVelocity.P = 1250
-		bodyVelocity.Velocity = Vector3.zero
-		bodyVelocity.Parent = hrp
-
-		hrp.AssemblyAngularVelocity = Vector3.new(0, spinRate, 0)
-
-		if spinConnection then
-			spinConnection:Disconnect()
-			spinConnection = nil
-		end
-		spinConnection = RunService.Heartbeat:Connect(updateSpinFly)
-	else
-		spinFlying = false
-		cleanupSpinFly(hrp, humanoid)
-	end
-end
-
-player.CharacterAdded:Connect(function()
-	spinFlying = false
-	if spinConnection then
-		spinConnection:Disconnect()
-		spinConnection = nil
-	end
-	bodyVelocity = nil
-	if SpinFlyToggle and SpinFlyToggle.Set then
-		pcall(function()
-			SpinFlyToggle:Set(false)
-		end)
-	end
-end)
-
-SpinFlyToggle = PTab:CreateToggle({
-	Name = "[ 🌪️ ]  Spinning Fly Mode",
-	CurrentValue = false,
-	Flag = "SpinFlyEnabled",
-	Callback = function(Value)
-		setSpinFly(Value)
-		Rayfield:Notify({
-            Title = Value and   "[ 🌪️ ]  Flying Mode ON" or "[ 🌪️ ]  Flying Mode OFF",
-            Content = Value and "[ ✅ ]  Click Flying ON" or "[ 🛑 ]  Click Flying OFF",
+        Rayfield:Notify({
+            Title = Value and   "[ 🌪️ ]  Spinning Fly Mode" or "[ 🌪️ ]  Spinning Fly Mode",
+            Content = Value and "[ ✅ ]  Spinning Fly Mode ON" or "[ 🛑 ]  Spinning Fly Mode OFF",
             Duration = 1,
             Image = "tornado"
         })
-	end,
+    end,
 })
 
-local SpinFlyKeybind = PTab:CreateKeybind({
-	Name = "[ 🔑 ]  Toggle Keybind Spin Fly",
-	CurrentKeybind = "",
-	HoldToInteract = false,
-	Flag = "SpinFlyKeybind",
-	Callback = function()
-		local nextState = not spinFlying
-		if SpinFlyToggle and SpinFlyToggle.Set then
-			pcall(function()
-				SpinFlyToggle:Set(nextState)
-			end)
-		else
-			setSpinFly(nextState)
-		end
-	end,
+PTab:CreateDivider()
+
+FlyToggle = PTab:CreateToggle({
+    Name = "[ 🪁 ]  Flying Gravity Mode",
+    CurrentValue = false,
+    Flag = "FlyEnabled",
+    Callback = function(Value)
+        flying = Value
+
+        Rayfield:Notify({
+            Title = Value and   "[ 🪁 ]  Flying Gravity Mode" or "[ 🪁 ]  Flying Gravity Mode",
+            Content = Value and "[ ✅ ]  Flying Gravity Mode ON" or "[ 🛑 ]  Flying Gravity Mode OFF",
+            Duration = 1,
+            Image = "luggage"
+        })
+
+        local humanoid, hrp = getParts()
+        if not humanoid or not hrp then
+            -- ไม่มีตัวละคร: ยกเลิกสถานะบินเพื่อไม่ให้ค้าง
+            flying = false
+            cleanupFly()
+            return
+        end
+
+        -- ล้างของเก่าที่อาจค้างอยู่ก่อนสร้างใหม่ (กันซ้อน)
+        if flyConnection then flyConnection:Disconnect() flyConnection = nil end
+        if bodyVelocity then bodyVelocity:Destroy() bodyVelocity = nil end
+        if bodyGyro then bodyGyro:Destroy() bodyGyro = nil end
+
+        if Value then
+            humanoid.PlatformStand = true
+            humanoid.AutoRotate = false
+
+            bodyVelocity = Instance.new("BodyVelocity")
+            bodyVelocity.Name = "FlyVelocity"
+            bodyVelocity.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+            bodyVelocity.Velocity = Vector3.zero
+            bodyVelocity.Parent = hrp
+
+            bodyGyro = Instance.new("BodyGyro")
+            bodyGyro.Name = "FlyGyro"
+            bodyGyro.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+            bodyGyro.P = 3000
+            bodyGyro.D = 500
+            bodyGyro.Parent = hrp
+
+            if swimMode then
+                applySwimState(true)
+            end
+
+            flyConnection = RunService.Heartbeat:Connect(updateFly)
+        else
+            cleanupFly()
+        end
+    end,
 })
 
-local SpinFlySpeedSlider = PTab:CreateSlider({
-	Name = "[ 📏 ]  Slider Spin Fly Speed",
-	Range = { 50, 5000 },
-	Increment = 5,
-	Suffix = " Spinning Flying",
-	CurrentValue = 50,
-	Flag = "SpinFlySpeed",
-	Callback = function(Value)
-		spinFlySpeed = Value
-	end,
+-- ================== Keybind ==================
+PTab:CreateKeybind({
+    Name = "[ 🔑 ]  Toggle Keybind Flying",
+    CurrentKeybind = "",
+    HoldToInteract = false,
+    Flag = "FlyKeybind",
+    Callback = function()
+        FlyToggle:Set(not flying)
+    end,
 })
 
-local SpinRateSlider = PTab:CreateSlider({
-	Name = "[ 📏 ]  Slider Spin Rate",
-	Range = { 50, 5000 },
-	Increment = 1,
-	Suffix = " Spinning Speed",
-	CurrentValue = 50,
-	Flag = "SpinRate",
-	Callback = function(Value)
-		spinRate = Value
-	end,
+-- ================== Sliders ==================
+PTab:CreateSlider({
+    Name = "[ 📏 ]  Slider Flying Speed",
+    Range = {50, 5000},
+    Increment = 5,
+    Suffix = " Flying Speed",
+    CurrentValue = 50,
+    Flag = "FlySpeed",
+    Callback = function(Value)
+        flySpeed = Value
+    end,
 })
 
-local Paragraph = PTab:CreateParagraph({Title = "Spinning Flying And Laydown For Building And Fly For Style", Content = "Spinning Flying And Laydown For Building And Fly For Style Super Man"})
+player.CharacterAdded:Connect(function()
+    if flying then
+        flying = false
+        if flyConnection then flyConnection:Disconnect() flyConnection = nil end
+        bodyVelocity = nil
+        bodyGyro = nil
+        if FlyToggle and FlyToggle.Set then
+            pcall(function() FlyToggle:Set(false) end)
+        end
+    end
+end)
+
+local Paragraph = PTab:CreateParagraph({Title = "The Flying Have A So Much Mode Have Anything", Content = "The Flying Have A So Much Mode Have Anything Flying Like A Super Man"})
 
 local Divider = PTab:CreateDivider()
 
