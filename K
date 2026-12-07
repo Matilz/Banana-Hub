@@ -3609,7 +3609,7 @@ local SupportParagraph = CombatTab:CreateParagraph({
 
 -- Kill Stats Paragraph (Neon Purple)
 local KillParagraph = CombatTab:CreateParagraph({
-	Title = formatNeonPurple("Kill Stats"),
+	Title = formatNeonPurple("Status Killing Stats"),
 	Content = formatNeonPurple("Session Kills: 0\nGame Kills: Checking...\nLast Victim: -")
 })
 
@@ -3648,37 +3648,46 @@ local Paragraph = CombatTab:CreateParagraph({Title = "The Check Aura Have A Anyt
 
 local Divider = CombatTab:CreateDivider()
 
-CombatTab:CreateToggle({
+local KillAuraToggle
+local ForcePVPToggle
+
+KillAuraToggle = CombatTab:CreateToggle({
 	Name = "[ ⚔️ ]  Sword Kill Aura Player",
 	CurrentValue = false,
 	Flag = "KillAuraToggle",
 	Callback = function(Value)
 		if Value and not isMapSupported then
 			Config.KillAura = false
+			if KillAuraToggle and KillAuraToggle.Set then
+				pcall(function()
+					KillAuraToggle:Set(false)
+				end)
+			end
 			return
 		end
+
 		Config.KillAura = Value
-        Rayfield:Notify({
-        Title = superSpeed and "[ ⚔️ ]  Sword Kill Aura Player" or "[ ⚔️ ]  Sword Kill Aura Player",
-        Content = superSpeed and "[ ✅ ] Sword Kill Aura Player ON" or "[ 🛑 ]  Sword Kill Aura Player OFF",
-        Duration = 1,
-        Image = "swords",
-    })
+		Rayfield:Notify({
+			Title = Value and "[ ⚔️ ]  Sword Kill Aura Player" or "[ ⚔️ ]  Sword Kill Aura Player",
+			Content = Value and "[ ✅ ] Sword Kill Aura Player ON" or "[ 🛑 ]  Sword Kill Aura Player OFF",
+			Duration = 1,
+			Image = "swords",
+		})
 	end,
 })
 
-CombatTab:CreateToggle({
+ForcePVPToggle = CombatTab:CreateToggle({
 	Name = "[ 🤺 ]  Auto Open Force PVP",
 	CurrentValue = false,
 	Flag = "ForcePVPToggle",
 	Callback = function(Value)
 		Config.ForceAllPVP = Value
-        Rayfield:Notify({
-        Title = superSpeed and "[ 🤺 ]  Auto Open Force PVP" or "[ 🤺 ]  Auto Open Force PVP",
-        Content = superSpeed and "[ ✅ ] Auto Open Force PVP ON" or "[ 🛑 ]  Auto Open Force PVP OFF",
-        Duration = 1,
-        Image = "target",
-    })
+		Rayfield:Notify({
+			Title = Value and "[ 🤺 ]  Auto Open Force PVP" or "[ 🤺 ]  Auto Open Force PVP",
+			Content = Value and "[ ✅ ] Auto Open Force PVP ON" or "[ 🛑 ]  Auto Open Force PVP OFF",
+			Duration = 1,
+			Image = "target",
+		})
 	end,
 })
 
@@ -3698,7 +3707,7 @@ CombatTab:CreateSlider({
 	Name = "[ 📏 ]  Slider Attack Delay",
 	Range = {0, 5000},
 	Increment = 0,
-	Suffix = " Change The Delta",
+	Suffix = " Change The Delaying",
 	CurrentValue = 1,
 	Flag = "AttackDelaySlider",
 	Callback = function(Value)
@@ -3786,7 +3795,7 @@ task.spawn(function()
 			or "Game Kills: Not Found"
 
 		KillParagraph:Set({
-			Title = formatNeonPurple("Kill Stats"),
+			Title = formatNeonPurple("Status Killing Stats"),
 			Content = formatNeonPurple(
 				"Session Kills: " .. KillStats.SessionKills ..
 				"\n" .. gameKillsLine ..
