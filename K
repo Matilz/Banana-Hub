@@ -3516,4 +3516,377 @@ espTab:CreateToggle({
 
 local Paragraph = espTab:CreateParagraph({Title = "ESP Player / Friend And Look", Content = "ESP Player / Friend Friend And Looking"})
 
-local Divider = espTab:CreateDivider()print("Welcome to Real")print("Welcome to Real")
+local Divider = espTab:CreateDivider()
+
+local CombatTab = Window:CreateTab("||   - Player Kill Aura", "swords")
+local Divider = CombatTab:CreateDivider()
+
+local Players = game:GetService("Players")
+local MarketplaceService = game:GetService("MarketplaceService")
+local TeleportService = game:GetService("TeleportService")
+local LocalPlayer = Players.LocalPlayer
+local Mouse = LocalPlayer:GetMouse()
+
+-- Target Place ID for Build and Sword Fight
+local SUPPORTED_PLACE_ID = 4435144047
+
+-- Default Configuration
+local Config = {
+	KillAura = false,
+	AuraRange = 250,
+	ForceAllPVP = false,
+	AttackDelay = 0.02
+}
+
+-- Kill Statistics State
+local KillStats = {
+	SessionKills = 0,
+	LastGameKills = nil,
+	LastVictim = "-",
+	RecentAttacked = {} -- [Player] = os.clock()
+}
+
+-- Neon Purple RichText Formatter (Kill Paragraph)
+local function formatNeonPurple(text)
+	return string.format(
+		'<b><stroke color="rgb(110, 0, 210)" joins="miter" thickness="1.5" transparency="0.35"><font color="rgb(195, 75, 255)">%s</font></stroke></b>',
+		tostring(text)
+	)
+end
+
+-- Neon Green RichText Formatter (Supported Map)
+local function formatNeonGreen(text)
+	return string.format(
+		'<b><stroke color="rgb(0, 175, 70)" joins="miter" thickness="1.5" transparency="0.35"><font color="rgb(65, 255, 135)">%s</font></stroke></b>',
+		tostring(text)
+	)
+end
+
+-- Neon Red RichText Formatter (Unsupported Map)
+local function formatNeonRed(text)
+	return string.format(
+		'<b><stroke color="rgb(185, 0, 40)" joins="miter" thickness="1.5" transparency="0.35"><font color="rgb(255, 65, 105)">%s</font></stroke></b>',
+		tostring(text)
+	)
+end
+
+-- Check if Current Map is Build and Sword Fight
+local function checkSupportedMap()
+	if game.PlaceId == SUPPORTED_PLACE_ID then
+		return true, "Build And Sword Fight"
+	end
+
+	local ok, info = pcall(function()
+		return MarketplaceService:GetProductInfoAsync(game.PlaceId)
+	end)
+
+	if ok and info and type(info.Name) == "string" then
+		local lowerName = info.Name:lower()
+		if lowerName:find("build") and lowerName:find("sword") then
+			return true, info.Name
+		end
+		return false, info.Name
+	end
+
+	return false, "Unknown Map (" .. tostring(game.PlaceId) .. ")"
+end
+
+local isMapSupported, detectedMapName = checkSupportedMap()
+
+local function formatSupportText(text)
+	if isMapSupported then
+		return formatNeonGreen(text)
+	end
+	return formatNeonRed(text)
+end
+
+-- Support Status Paragraph (Neon Green / Neon Red)
+local initialSupportTitle = isMapSupported and "Support This Map  - 🟢 -" or "Not Support This Map  - 🔴 -"
+local SupportParagraph = CombatTab:CreateParagraph({
+	Title = formatSupportText(initialSupportTitle),
+	Content = formatSupportText("Map: " .. detectedMapName)
+})
+
+-- Kill Stats Paragraph (Neon Purple)
+local KillParagraph = CombatTab:CreateParagraph({
+	Title = formatNeonPurple("Kill Stats"),
+	Content = formatNeonPurple("Session Kills: 0\nGame Kills: Checking...\nLast Victim: -")
+})
+
+local Divider = CombatTab:CreateDivider()
+
+CombatTab:CreateButton({
+	Name = "[ ❌ ]  Reset Session Kills",
+	Callback = function()
+		KillStats.SessionKills = 0
+		KillStats.LastVictim = "-"
+	end,
+})
+
+CombatTab:CreateButton({
+	Name = "[ 🔎 ]  Teleport Map Support",
+	Callback = function()
+		pcall(function()
+			TeleportService:Teleport(SUPPORTED_PLACE_ID, LocalPlayer)
+		end)
+	end,
+})
+
+local Paragraph = CombatTab:CreateParagraph({Title = "The Check Aura Have A Anything In Fuction", Content = "The Check Aura Have A Anything In Fuction Is So Work"})
+
+local Divider = CombatTab:CreateDivider()
+
+CombatTab:CreateToggle({
+	Name = "[ ⚔️ ]  Sword Kill Aura Player",
+	CurrentValue = false,
+	Flag = "KillAuraToggle",
+	Callback = function(Value)
+		if Value and not isMapSupported then
+			Config.KillAura = false
+			return
+		end
+		Config.KillAura = Value
+	end,
+})
+
+CombatTab:CreateToggle({
+	Name = "[ 🤺 ]  Auto Open Force PVP",
+	CurrentValue = false,
+	Flag = "ForcePVPToggle",
+	Callback = function(Value)
+		Config.ForceAllPVP = Value
+	end,
+})
+
+CombatTab:CreateSlider({
+	Name = "[ 📏 ]  Slider Attack Range",
+	Range = {250, 5000},
+	Increment = 50,
+	Suffix = " Change The Range",
+	CurrentValue = 250,
+	Flag = "AuraRangeSlider",
+	Callback = function(Value)
+		Config.AuraRange = Value
+	end,
+})
+
+CombatTab:CreateSlider({
+	Name = "[ 📏 ]  Slider Attack Delay",
+	Range = {0, 5000},
+	Increment = 0,
+	Suffix = " Change The Delta",
+	CurrentValue = 1,
+	Flag = "AttackDelaySlider",
+	Callback = function(Value)
+		Config.AttackDelay = Value
+	end,
+})
+
+local function GetGameKillValue()
+	local leaderstats = LocalPlayer:FindFirstChild("leaderstats")
+	if leaderstats then
+		for _, stat in ipairs(leaderstats:GetChildren()) do
+			if stat:IsA("IntValue") or stat:IsA("NumberValue") then
+				local n = stat.Name:lower()
+				if n == "kills" or n == "kill" or n == "ko" or n == "kos" or n == "eliminations" or n == "slain" then
+					return stat.Value, stat.Name
+				end
+			end
+		end
+	end
+
+	for _, desc in ipairs(LocalPlayer:GetDescendants()) do
+		if desc:IsA("IntValue") or desc:IsA("NumberValue") then
+			local n = desc.Name:lower()
+			if n == "kills" or n == "ko" or n == "kos" or n == "eliminations" then
+				return desc.Value, desc.Name
+			end
+		end
+	end
+
+	return nil, nil
+end
+
+-- Track Deaths of Targets Hit Within the Last 5 Seconds
+local function HookCharacterDeath(plr, char)
+	local hum = char:WaitForChild("Humanoid", 10)
+	if not hum then return end
+
+	local counted = false
+	hum.Died:Connect(function()
+		if counted then return end
+		local lastHitTime = KillStats.RecentAttacked[plr]
+		if lastHitTime and (os.clock() - lastHitTime) <= 5 then
+			counted = true
+			KillStats.SessionKills += 1
+			KillStats.LastVictim = plr.DisplayName ~= plr.Name and (plr.DisplayName .. " (@" .. plr.Name .. ")") or ("@" .. plr.Name)
+			KillStats.RecentAttacked[plr] = nil
+		end
+	end)
+end
+
+for _, plr in ipairs(Players:GetPlayers()) do
+	if plr ~= LocalPlayer then
+		if plr.Character then
+			task.spawn(HookCharacterDeath, plr, plr.Character)
+		end
+		plr.CharacterAdded:Connect(function(char)
+			task.spawn(HookCharacterDeath, plr, char)
+		end)
+	end
+end
+
+Players.PlayerAdded:Connect(function(plr)
+	plr.CharacterAdded:Connect(function(char)
+		task.spawn(HookCharacterDeath, plr, char)
+	end)
+end)
+
+-- Update SupportParagraph and KillParagraph Every 0.25s
+task.spawn(function()
+	while task.wait(0.25) do
+		isMapSupported, detectedMapName = checkSupportedMap()
+		if not isMapSupported then
+			Config.KillAura = false
+		end
+
+		local supportTitle = isMapSupported and "Support This Map  - 🟢 -" or "Not Support This Map  - 🔴 -"
+		SupportParagraph:Set({
+			Title = formatSupportText(supportTitle),
+			Content = formatSupportText("Map: " .. detectedMapName)
+		})
+
+		local gameKills, statName = GetGameKillValue()
+		local gameKillsLine = gameKills ~= nil
+			and ((statName or "Kills") .. ": " .. gameKills)
+			or "Game Kills: Not Found"
+
+		KillParagraph:Set({
+			Title = formatNeonPurple("Kill Stats"),
+			Content = formatNeonPurple(
+				"Session Kills: " .. KillStats.SessionKills ..
+				"\n" .. gameKillsLine ..
+				"\nLast Victim: " .. KillStats.LastVictim
+			)
+		})
+	end
+end)
+
+-- Check Player PVP Status (Bypass Filter When ForceAllPVP is Enabled)
+local function CheckPlayerPVPStatus(plr)
+	if Config.ForceAllPVP then
+		return true
+	end
+	if plr == LocalPlayer then return true end
+	local char = plr.Character
+	if not char then return true end
+
+	if char:FindFirstChildOfClass("ForceField") then
+		return false
+	end
+
+	for _, obj in ipairs({char, plr}) do
+		local pvpAttr = obj:GetAttribute("PVP") or obj:GetAttribute("PvP") or obj:GetAttribute("pvp")
+		if pvpAttr == false then
+			return false
+		end
+		local safeAttr = obj:GetAttribute("Safe") or obj:GetAttribute("SafeZone") or obj:GetAttribute("InSafeZone")
+		if safeAttr == true then
+			return false
+		end
+	end
+
+	for _, container in ipairs({plr, char}) do
+		for _, child in ipairs(container:GetDescendants()) do
+			local nameLower = child.Name:lower()
+			if child:IsA("BoolValue") then
+				if (nameLower == "pvp" or nameLower == "pvpenabled" or nameLower == "canpvp") and child.Value == false then
+					return false
+				end
+				if (nameLower == "safe" or nameLower == "safezone" or nameLower == "insafezone") and child.Value == true then
+					return false
+				end
+			elseif child:IsA("StringValue") then
+				local valLower = child.Value:lower()
+				if nameLower:find("pvp") and (valLower == "off" or valLower == "disabled" or valLower == "false") then
+					return false
+				end
+			end
+		end
+	end
+
+	for _, gui in ipairs(char:GetDescendants()) do
+		if gui:IsA("TextLabel") and gui.Visible then
+			local txt = gui.Text:lower()
+			if txt:find("pvp off") or txt:find("pvp: off") or txt:find("safe") or txt:find("passive") then
+				return false
+			end
+		end
+	end
+
+	return true
+end
+
+-- Get All Valid Targets Within AuraRange
+local function GetTargetsInRange(rootPos, maxRange)
+	local targets = {}
+
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= LocalPlayer and plr.Character then
+			local targetRoot = plr.Character:FindFirstChild("HumanoidRootPart")
+			local targetHum = plr.Character:FindFirstChildOfClass("Humanoid")
+			if targetRoot and targetHum and targetHum.Health > 0 then
+				if CheckPlayerPVPStatus(plr) then
+					local dist = (rootPos - targetRoot.Position).Magnitude
+					if dist <= maxRange then
+						table.insert(targets, {Player = plr, Root = targetRoot, Dist = dist})
+					end
+				end
+			end
+		end
+	end
+
+	table.sort(targets, function(a, b)
+		return a.Dist < b.Dist
+	end)
+
+	return targets
+end
+
+-- Swing Tool and Record Recent Target
+local function SwingAtTarget(tool, handle, entry)
+	KillStats.RecentAttacked[entry.Player] = os.clock()
+	tool:Activate()
+	if handle and firetouchinterest then
+		firetouchinterest(handle, entry.Root, 0)
+		firetouchinterest(handle, entry.Root, 1)
+	end
+end
+
+-- High-Speed Kill Aura Loop
+task.spawn(function()
+	while true do
+		if isMapSupported and Config.KillAura then
+			local char = LocalPlayer.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
+			local root = char and char:FindFirstChild("HumanoidRootPart")
+			local tool = char and char:FindFirstChildOfClass("Tool")
+
+			if hum and hum.Health > 0 and root and tool then
+				local handle = tool:FindFirstChild("Handle")
+				local targets = GetTargetsInRange(root.Position, Config.AuraRange)
+
+				for _, entry in ipairs(targets) do
+					if not Config.KillAura or not isMapSupported or not tool.Parent then break end
+					SwingAtTarget(tool, handle, entry)
+				end
+			end
+		end
+
+		task.wait(Config.AttackDelay)
+	end
+end)
+
+local Paragraph = CombatTab:CreateParagraph({Title = "The Attack Kill Aura Have A Anything In Fuction", Content = "The Attack Kill Aura Have A Anything In Fuction Is So Work"})
+
+local Divider = CombatTab:CreateDivider()
