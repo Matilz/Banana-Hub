@@ -21,7 +21,7 @@ local CurrentDate = GetThaiDate()  -- เช่น "8 มกราคม 2569"
 local Window = Rayfield:CreateWindow({
    Name = "   |   Akari Hub   |   Loader   |   (  " .. CurrentDate .. "  )   |" ,
    Icon = "webhook",
-   LoadingTitle = "   Akari Hub  Loader Script Premium   ",
+   LoadingTitle = "   Akari Hub  Loader Script   ",
 
    LoadingSubtitle = "",
    
@@ -97,20 +97,25 @@ local Window = Rayfield:CreateWindow({
 local LoaderTab = Window:CreateTab("||   - Loader Script Universal", "circle-ellipsis")
 local Divider = LoaderTab:CreateDivider()
 
+local AnimationStatusLabel = LoaderTab:CreateLabel(
+   '<font color="rgb(138, 43, 179)"><b> --- </b></font>'
+)
+
+local Divider = LoaderTab:CreateDivider()
+
+local Section = LoaderTab:CreateSection("")
+
 local Button = LoaderTab:CreateButton({
    Name = "( - 💥 - )    Click Loader Script Akari Hub    ( -  1, 2, 3  - )",
    Callback = function()
-       
-       Rayfield:Notify({
-          Title = "[ 👑 ]  The Script Have Premium",
-          Content = "[ 🟢 ]  The All Script Have WORKING",
-          Duration = 2,
-          Image = "loader",
-       })
-       Wait(2)
+      -- อัปเดต Label เป็น "กำลังโหลด..." สีเหลือง
+      AnimationStatusLabel:Set(
+         '<font color="rgb(138, 43, 179)"><b>Loading Loader All...</b></font>'
+      )
+      task.spawn(function()
+         local success, errorMsg = pcall(function()
+            Wait(2)
 
-       local Section = LoaderTab:CreateSection("")
-       local Section = LoaderTab:CreateSection("")
        local Divider = LoaderTab:CreateDivider()
        local Section = LoaderTab:CreateSection("{ ( - Script Akari UNC Test Executer - ) }")
        LoaderTab:CreateButton({Name = "||   - Akari Hub   |   UNC Test Executer ",Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Matilz/Akari/refs/heads/main/UNC"))() end})
@@ -152,6 +157,30 @@ local Button = LoaderTab:CreateButton({
        
        local Paragraph = LoaderTab:CreateParagraph({Title = "Click Scripter Loader For Run - Execute Script", Content = "Click Scripter Loader For Run - Execute Script"})
        local Divider = LoaderTab:CreateDivider()
+         end)
+
+         if success then
+            AnimationStatusLabel:Set(
+               '<font color="rgb(138, 43, 179)"><b>Loading Loader All Finish</b></font>'
+            )
+            Rayfield:Notify({
+          Title = "[ 👑 ]  The Script Have Premium",
+          Content = "[ 🟢 ]  The All Script Have WORKING",
+          Duration = 2,
+          Image = "loader",
+       })
+         else
+            AnimationStatusLabel:Set(
+               '<font color="rgb(255, 70, 70)"><b>Loading Loader All Hub Cancel</b></font>'
+            )
+         end
+
+         task.delay(6, function()
+            AnimationStatusLabel:Set(
+               '<font color="rgb(138, 43, 179)"><b> --- </b></font>'
+            )
+         end)
+      end)
    end,
 })
 
@@ -164,20 +193,25 @@ local Section = LoaderTab:CreateSection("")
 local LoaderSTab = Window:CreateTab("||   - Loader Script Gamming", "map")
 local Divider = LoaderSTab:CreateDivider()
 
+local AnimationStatusLabel = LoaderSTab:CreateLabel(
+   '<font color="rgb(138, 43, 179)"><b> --- </b></font>'
+)
+
+local Divider = LoaderSTab:CreateDivider()
+
+local Section = LoaderSTab:CreateSection("")
+
 local Button = LoaderSTab:CreateButton({
    Name = "( - 💥 - )    Click Loader Script Akari Hub    ( -  1, 2, 3  - )",
    Callback = function()
-       
-       Rayfield:Notify({
-          Title = "[ 👑 ]  The Script Have Premium",
-          Content = "[ 🟢 ]  The All Script Have WORKING",
-          Duration = 2,
-          Image = "loader",
-       })
-       Wait(2)
-       
-       local Section = LoaderSTab:CreateSection("")
-       local Section = LoaderSTab:CreateSection("")
+      -- อัปเดต Label เป็น "กำลังโหลด..." สีเหลือง
+      AnimationStatusLabel:Set(
+         '<font color="rgb(138, 43, 179)"><b>Loading Loader All...</b></font>'
+      )
+      task.spawn(function()
+         local success, errorMsg = pcall(function()
+            Wait(2)
+
        local Divider = LoaderSTab:CreateDivider()
        local Section = LoaderSTab:CreateSection("{ ( - Script Akari Favorite Zone - ) }")
        LoaderSTab:CreateButton({Name = "||   - Akari Hub   |   Altra Mapping  [ - Best Script - ]",Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Matilz/Banana-Hub/refs/heads/main/K"))() end})
@@ -221,7 +255,30 @@ local Button = LoaderSTab:CreateButton({
 	   
        local Paragraph = LoaderSTab:CreateParagraph({Title = "Click Scripter Loader For Run - Execute Script", Content = "Click Scripter Loader For Run - Execute Script"})
        local Divider = LoaderSTab:CreateDivider()
+         end)
 
+         if success then
+            AnimationStatusLabel:Set(
+               '<font color="rgb(138, 43, 179)"><b>Loading Loader All Finish</b></font>'
+            )
+            Rayfield:Notify({
+          Title = "[ 👑 ]  The Script Have Premium",
+          Content = "[ 🟢 ]  The All Script Have WORKING",
+          Duration = 2,
+          Image = "loader",
+       })
+         else
+            AnimationStatusLabel:Set(
+               '<font color="rgb(255, 70, 70)"><b>Loading Loader All Hub Cancel</b></font>'
+            )
+         end
+
+         task.delay(6, function()
+            AnimationStatusLabel:Set(
+               '<font color="rgb(138, 43, 179)"><b> --- </b></font>'
+            )
+         end)
+      end)
    end,
 })
 
