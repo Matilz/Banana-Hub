@@ -137,7 +137,7 @@ local Button = CreditTab:CreateButton({
 
          if success then
             AnimationStatusLabel:Set(
-               '<font color="rgb(0, 255, 100)"><b>Animation Hub Loading Finish</b></font>'
+               '<font color="rgb(0, 255, 100)"><b>Loading Cyborg Wings Hub Finish</b></font>'
             )
             Rayfield:Notify({
                Title =   "[ 🤖 ]  Cyborg Wings Hub",
