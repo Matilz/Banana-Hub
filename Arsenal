@@ -37,7 +37,7 @@ local Window = Rayfield:CreateWindow({
    LoadingSubtitle = "",
    
    ShowText = " 🌑 ",
-   Theme = "Default",
+   Theme = "Amethyst",
    ToggleUIKeybind = "G",
    DisableRayfieldPrompts = true,
    DisableBuildWarnings = true,
