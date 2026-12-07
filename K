@@ -2533,53 +2533,84 @@ local Divider = AvatarTab:CreateDivider()
 local espTab = Window:CreateTab("||   - Solution", "flask-conical")
 local Divider = espTab:CreateDivider()
 
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+
 local MouseTPEnabled = false
-local Mouse = game.Players.LocalPlayer:GetMouse()
-local Player = game.Players.LocalPlayer
+local Player = Players.LocalPlayer
+local Mouse = Player:GetMouse()
 
 -- สร้าง Sound ไว้ใช้ซ้ำได้เรื่อย ๆ
 local teleportSound = Instance.new("Sound")
 teleportSound.SoundId = "rbxassetid://4861638982"
 teleportSound.Volume = 0.7
 
-local Toggle = espTab:CreateToggle({
-    Name = "[ 👆 ]  Clicking Teleport   [ - Backpack - ]",
-    CurrentValue = false,
-    Flag = "MouseTP",
-    Callback = function(Value)
-        MouseTPEnabled = Value
-        Rayfield:Notify({
-            Title = Value and   "[ 👆 ]  Teleport Clicking On" or "[ 👆 ]  Teleport Clicking Off",
-            Content = Value and "[ ✅ ]  Click Teleport On" or "[ 🛑 ]  Click Teleport Off",
-            Duration = 1,
-            Image = "mouse"
-        })
-    end,
+local Toggle
+local Keybind
+
+-- ฟังก์ชันสำหรับวาร์ปไปตำแหน่งเมาส์ + เล่นเสียง
+local function doMouseTeleport()
+	local char = Player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if root and Mouse and Mouse.Hit then
+		local targetPos = Mouse.Hit.Position + Vector3.new(0, 5, 0)
+		root.CFrame = CFrame.new(targetPos)
+
+		teleportSound.Parent = root
+		teleportSound:Play()
+
+		task.delay(3, function()
+			teleportSound.Parent = nil
+		end)
+	end
+end
+
+Toggle = espTab:CreateToggle({
+	Name = "[ 👆 ]  Clicking Teleport   [ - Backpack - ]",
+	CurrentValue = false,
+	Flag = "MouseTP",
+	Callback = function(Value)
+		MouseTPEnabled = Value
+		Rayfield:Notify({
+			Title = Value and "[ 👆 ]  Teleport Clicking On" or "[ 👆 ]  Teleport Clicking Off",
+			Content = Value and "[ ✅ ]  Click Teleport On" or "[ 🛑 ]  Click Teleport Off",
+			Duration = 1,
+			Image = "mouse"
+		})
+	end,
 })
 
--- กดคลิก = วาร์ปทันที + เสียงดังพร้อมกัน
+Keybind = espTab:CreateKeybind({
+	Name = "[ 🔑 ]  Toggle Teleport Kyblind",
+	CurrentKeybind = "",
+	HoldToInteract = false,
+	Flag = "MouseTPKeybind",
+	Callback = function()
+		-- สั่งเปิด Toggle หากยังไม่เปิด
+		if not MouseTPEnabled then
+			MouseTPEnabled = true
+			if Toggle and Toggle.Set then
+				pcall(function()
+					Toggle:Set(true)
+				end)
+			end
+		end
+		doMouseTeleport()
+	end,
+})
+
+-- กดคลิกซ้าย = วาร์ปทันที (เมื่อ Toggle เปิดอยู่)
 Mouse.Button1Down:Connect(function()
-    if MouseTPEnabled and Player.Character and Player.Character:FindFirstChild("HumanoidRootPart") then
-        local targetPos = Mouse.Hit.Position + Vector3.new(0, 5, 0)
-        
-        -- วาร์ปก่อนเลย ไม่ต้องรอ
-        Player.Character.HumanoidRootPart.CFrame = CFrame.new(targetPos)
-        
-        -- เล่นเสียงทันที (เสียงจะดังจากตำแหน่งใหม่เลย)
-        teleportSound.Parent = Player.Character.HumanoidRootPart
-        teleportSound:Play()
-        
-        -- หลังจากเล่นเสร็จ ลบออกเพื่อไม่ให้กิน memory
-        task.delay(3, function()
-            teleportSound.Parent = nil
-        end)
-    end
+	if MouseTPEnabled then
+		doMouseTeleport()
+	end
 end)
 
 -- รีโหลดสถานะตอนเกิดใหม่
 Player.CharacterAdded:Connect(function()
-    task.wait(1)
-    MouseTPEnabled = Rayfield.Flags.MouseTP.CurrentValue
+	task.wait(1)
+	local flagState = Rayfield.Flags.MouseTP and Rayfield.Flags.MouseTP.CurrentValue
+	MouseTPEnabled = (flagState ~= nil) and flagState or MouseTPEnabled
 end)
 
 local Paragraph = espTab:CreateParagraph({Title = "Clicking Teleport Bypass For Player / Friend", Content = "Clicking Teleport Bypass Is Good For Building"})
