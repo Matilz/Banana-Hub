@@ -3620,6 +3620,12 @@ CombatTab:CreateButton({
 	Callback = function()
 		KillStats.SessionKills = 0
 		KillStats.LastVictim = "-"
+        Rayfield:Notify({
+               Title =   "[ ❌ ]  Reset Session Kills",
+               Content = "[ ✅ ]  Reset Session Kills Finish",
+               Duration = 1,
+               Image = "x",
+            })
 	end,
 })
 
@@ -3628,6 +3634,12 @@ CombatTab:CreateButton({
 	Callback = function()
 		pcall(function()
 			TeleportService:Teleport(SUPPORTED_PLACE_ID, LocalPlayer)
+            Rayfield:Notify({
+               Title =   "[ 🔎 ]  Teleport Map Support",
+               Content = "[ ✅ ]  Teleport Map Support Finish",
+               Duration = 1,
+               Image = "external-link",
+            })
 		end)
 	end,
 })
@@ -3646,6 +3658,12 @@ CombatTab:CreateToggle({
 			return
 		end
 		Config.KillAura = Value
+        Rayfield:Notify({
+        Title = superSpeed and "[ ⚔️ ]  Sword Kill Aura Player" or "[ ⚔️ ]  Sword Kill Aura Player",
+        Content = superSpeed and "[ ✅ ] Sword Kill Aura Player ON" or "[ 🛑 ]  Sword Kill Aura Player OFF",
+        Duration = 1,
+        Image = "swords",
+    })
 	end,
 })
 
@@ -3655,6 +3673,12 @@ CombatTab:CreateToggle({
 	Flag = "ForcePVPToggle",
 	Callback = function(Value)
 		Config.ForceAllPVP = Value
+        Rayfield:Notify({
+        Title = superSpeed and "[ 🤺 ]  Auto Open Force PVP" or "[ 🤺 ]  Auto Open Force PVP",
+        Content = superSpeed and "[ ✅ ] Auto Open Force PVP ON" or "[ 🛑 ]  Auto Open Force PVP OFF",
+        Duration = 1,
+        Image = "target",
+    })
 	end,
 })
 
