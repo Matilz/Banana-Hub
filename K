@@ -17,16 +17,55 @@ end
 
 local CurrentDate = GetThaiDate()
 
--- สร้าง Window - ชื่อ Roblox คุณเด่นสุด!
 local Window = Rayfield:CreateWindow({
    Name = "   |   Akari Hub   |   All Map   |   (  " .. CurrentDate .. "  )   |" ,
    Icon = "webhook",
    LoadingTitle = "   Akari Hub  Altra All Map   ",
-
    LoadingSubtitle = "",
-   
    ShowText = " 🌑 ",
-   Theme = "Amethyst",
+   
+   Theme = {
+   TextColor = Color3.fromRGB(180, 80, 255),
+
+   Background = Color3.fromRGB(25, 25, 25),
+   Topbar = Color3.fromRGB(34, 34, 34),
+   Shadow = Color3.fromRGB(20, 20, 20),
+
+   NotificationBackground = Color3.fromRGB(20, 20, 20),
+   NotificationActionsBackground = Color3.fromRGB(40, 40, 40),
+
+   TabBackground = Color3.fromRGB(80, 80, 80),
+   TabStroke = Color3.fromRGB(160, 50, 230),
+   TabBackgroundSelected = Color3.fromRGB(50, 50, 50),
+   TabTextColor = Color3.fromRGB(180, 80, 255),
+   SelectedTabTextColor = Color3.fromRGB(200, 100, 255),
+
+   ElementBackground = Color3.fromRGB(35, 35, 35),
+   ElementBackgroundHover = Color3.fromRGB(40, 40, 40),
+   SecondaryElementBackground = Color3.fromRGB(25, 25, 25),
+   ElementStroke = Color3.fromRGB(160, 50, 230),
+   SecondaryElementStroke = Color3.fromRGB(120, 40, 180),
+
+   SliderBackground = Color3.fromRGB(50, 50, 50),
+   SliderProgress = Color3.fromRGB(160, 50, 255),
+   SliderStroke = Color3.fromRGB(180, 80, 255),
+
+   ToggleBackground = Color3.fromRGB(30, 30, 30),
+   ToggleEnabled = Color3.fromRGB(20, 20, 20),
+   ToggleDisabled = Color3.fromRGB(80, 80, 80),
+   ToggleEnabledStroke = Color3.fromRGB(180, 80, 255),
+   ToggleDisabledStroke = Color3.fromRGB(100, 100, 100),
+   ToggleEnabledOuterStroke = Color3.fromRGB(140, 50, 200),
+   ToggleDisabledOuterStroke = Color3.fromRGB(50, 50, 50),
+
+   DropdownSelected = Color3.fromRGB(40, 40, 40),
+   DropdownUnselected = Color3.fromRGB(30, 30, 30),
+
+   InputBackground = Color3.fromRGB(30, 30, 30),
+   InputStroke = Color3.fromRGB(160, 50, 230),
+   PlaceholderColor = Color3.fromRGB(150, 150, 150)
+},
+
    ToggleUIKeybind = "G",
    DisableRayfieldPrompts = true,
    DisableBuildWarnings = true,
@@ -40,16 +79,7 @@ local Window = Rayfield:CreateWindow({
       Invite = "noinvitelink",
       RememberJoins = true
    },
-   KeySystem = false,
-   KeySettings = {
-      Title = "Get Keys System Akari Hub",
-      Subtitle = "Gave Keys Form Site In Input",
-      Note = "The Akari Hub Have So Power Script",
-      FileName = "",
-      SaveKey = false,
-      GrabKeyFromSite = false,
-      Key = {"AKARI-02JK1I9-PO5JI1", "AKARI-MNBVCX-ZLKJHGF-DSAPOI"}
-   }
+   KeySystem = false
 })
 
 local CreditTab = Window:CreateTab("||   - Credit Setting", "badge-info")
