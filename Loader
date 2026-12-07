@@ -80,6 +80,11 @@ local Button = LoaderTab:CreateButton({
        
        local Paragraph = LoaderTab:CreateParagraph({Title = "Click Scripter Loader For Run - Execute Script", Content = "Click Scripter Loader For Run - Execute Script"})
        local Divider = LoaderTab:CreateDivider()
+       local Section = LoaderTab:CreateSection("{ ( - Script Akari Cyborg Wings Script - ) }")
+       LoaderTab:CreateButton({Name = "||   - Akari Hub   |   Cyborg Wings  Script ",Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Matilz/Akari/refs/heads/main/Cyborg"))() end})
+       
+       local Paragraph = LoaderTab:CreateParagraph({Title = "Click Scripter Loader For Run - Execute Script", Content = "Click Scripter Loader For Run - Execute Script"})
+       local Divider = LoaderTab:CreateDivider()
        local Section = LoaderTab:CreateSection("{ ( - Script Akari Admin Command Search - ) }")
        LoaderTab:CreateButton({Name = "||   - Akari Hub   |   Admin Command Search ",Callback = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/Matilz/Banana-Hub/refs/heads/main/Admin2"))() end})
        
