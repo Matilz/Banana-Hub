@@ -128,7 +128,7 @@ local Button = CreditTab:CreateButton({
    Callback = function()
       -- อัปเดต Label เป็น "กำลังโหลด..." สีเหลือง
       AnimationStatusLabel:Set(
-         '<font color="rgb(255, 215, 0)"><b>Loading Animation Hub...</b></font>'
+         '<font color="rgb(255, 215, 0)"><b>Loading Cyborg Wings Hub...</b></font>'
       )
       task.spawn(function()
          local success, errorMsg = pcall(function()
@@ -3485,4 +3485,4 @@ espTab:CreateToggle({
 
 local Paragraph = espTab:CreateParagraph({Title = "ESP Player / Friend And Look", Content = "ESP Player / Friend Friend And Looking"})
 
-local Divider = espTab:CreateDivider()print("Welcome to Real")
+local Divider = espTab:CreateDivider()print("Welcome to Real")print("Welcome to Real")
