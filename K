@@ -3647,7 +3647,7 @@ local Divider = CombatTab:CreateDivider()
 
 CombatTab:CreateToggle({
 	Name = "[ ⚔️ ]  Enable PVP In Setting",
-	CurrentValue = false,
+	CurrentValue = true,
 	Flag = "PVPToggle",
 	Callback = function(Value)
 		local args = {
@@ -3673,6 +3673,13 @@ CombatTab:CreateToggle({
 		end
 	end,
 })
+
+task.wait(0.3)
+local args = {
+	"UpdatePVP",
+	true
+}
+game:GetService("ReplicatedStorage"):WaitForChild("Post"):FireServer(unpack(args))
 
 local Paragraph = CombatTab:CreateParagraph({Title = "The Enable PVP Is Open In Script And Cant See In Setting", Content = "The Enable PVP Is Open In Script And Cant See In Setting Is So Work"})
 
