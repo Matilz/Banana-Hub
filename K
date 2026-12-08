@@ -3640,8 +3640,41 @@ local SupportParagraph = CombatTab:CreateParagraph({
 -- Kill Stats Paragraph (Neon Purple)
 local KillParagraph = CombatTab:CreateParagraph({
 	Title = formatNeonPurple("Status Killing Stats"),
-	Content = formatNeonPurple("Session Kills: 0\nGame Kills: Checking...\nLast Victim: -")
+	Content = formatNeonPurple("Session Kills: 0\nGame Kills: Checking...\nLast Victim: 0")
 })
+
+local Divider = CombatTab:CreateDivider()
+
+CombatTab:CreateToggle({
+	Name = "[ ⚔️ ]  Enable PVP In Setting",
+	CurrentValue = false,
+	Flag = "PVPToggle",
+	Callback = function(Value)
+		local args = {
+			"UpdatePVP",
+			Value
+		}
+		game:GetService("ReplicatedStorage"):WaitForChild("Post"):FireServer(unpack(args))
+		
+		if Value then
+			Rayfield:Notify({
+				Title =   "[ ⚔️ ]  The Fighting PVP",
+				Content = "[ ✅ ]  The Fighting PVP ON",
+				Duration = 1,
+				Image = "swords",
+			})
+		else
+			Rayfield:Notify({
+				Title =   "[ ⚔️ ]  The Fighting PVP",
+				Content = "[ 🛑 ]  The Fighting PVP OFF",
+				Duration = 1,
+				Image = "swords"
+			})
+		end
+	end,
+})
+
+local Paragraph = CombatTab:CreateParagraph({Title = "The Enable PVP Is Open In Script And Cant See In Setting", Content = "The Enable PVP Is Open In Script And Cant See In Setting Is So Work"})
 
 local Divider = CombatTab:CreateDivider()
 
@@ -3782,7 +3815,7 @@ local function HookCharacterDeath(plr, char)
 		if lastHitTime and (os.clock() - lastHitTime) <= 5 then
 			counted = true
 			KillStats.SessionKills += 1
-			KillStats.LastVictim = plr.DisplayName ~= plr.Name and (plr.DisplayName .. " (@" .. plr.Name .. ")") or ("@" .. plr.Name)
+			KillStats.LastVictim = plr.DisplayName ~= plr.Name and (plr.DisplayName .. " ( " .. plr.Name .. " )") or ("@" .. plr.Name)
 			KillStats.RecentAttacked[plr] = nil
 		end
 	end)
