@@ -3868,7 +3868,6 @@ task.spawn(function()
 	end
 end)
 
--- Check Player PVP Status (Bypass Filter When ForceAllPVP is Enabled)
 local function CheckPlayerPVPStatus(plr)
 	if Config.ForceAllPVP then
 		return true
