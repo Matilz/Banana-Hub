@@ -1119,14 +1119,11 @@ local Paragraph = PTab:CreateParagraph({Title = "Infinite Jumpping For Building 
 local Divider = PTab:CreateDivider()
 
 local CONFIG = {
-	TOGGLE_KEY = Enum.KeyCode.X,
 	INVISIBILITY_POSITION = Vector3.new(-25.95, 84, 3537.55),
 }
 
--- Services
 local Players = game:GetService("Players")
 
--- Variables
 local player = Players.LocalPlayer
 local playerState = {
 	isInvisible = false,
@@ -1360,35 +1357,7 @@ local InfiniteZoomEnabled = false
 local DefaultMaxZoom = 400  -- ค่าเริ่มต้นปกติของ Roblox
 local player = game.Players.LocalPlayer
 
-local InfiniteZoomToggle = PTab:CreateToggle({
-    Name = "[ 🗞️ ]  Infinite Zoom",
-    CurrentValue = false,
-    Flag = "InfiniteZoomToggle",
-    Callback = function(Value)
-        InfiniteZoomEnabled = Value
-        
-        Rayfield:Notify({
-            Title = Value and   "[ 🗞️ ]  Infinite Zoom ON" or "[ 🗞️ ]  Infinite Zoom OFF",
-            Content = Value and "[ ✅ ]  Click Infinite ON" or "[ 🛑 ]  Click Infinite OFF",
-            Duration = 1,
-            Image = "zoom-out"
-        })
-
-        if Value then
-            -- เปิด Infinite Zoom
-            local currentMax = InfiniteZoomSlider:Get() or 400
-            player.CameraMaxZoomDistance = currentMax
-            player.CameraMinZoomDistance = 0.5
-            
-        else
-            -- ปิดและรีเซ็ตกลับค่าเดิม
-            player.CameraMaxZoomDistance = DefaultMaxZoom
-            player.CameraMinZoomDistance = 0.5
-            
-        end
-    end,
-})
-
+-- สร้าง Slider ก่อน เพื่อให้ใช้งานได้ทันที
 local InfiniteZoomSlider = PTab:CreateSlider({
     Name = "[ 📏 ]  Infinite Zoom Distance",
     Range = {400, 10000},
@@ -1399,6 +1368,33 @@ local InfiniteZoomSlider = PTab:CreateSlider({
     Callback = function(Value)
         if InfiniteZoomEnabled then
             player.CameraMaxZoomDistance = Value
+        end
+    end,
+})
+
+local InfiniteZoomToggle = PTab:CreateToggle({
+    Name = "[ 🗞️ ]  Infinite Zoom",
+    CurrentValue = false,
+    Flag = "InfiniteZoomToggle",
+    Callback = function(Value)
+        InfiniteZoomEnabled = Value
+        
+        Rayfield:Notify({
+            Title = Value and "[ 🗞️ ]  Infinite Zoom ON" or "[ 🗞️ ]  Infinite Zoom OFF",
+            Content = Value and "[ ✅ ]  Click Infinite ON" or "[ 🛑 ]  Click Infinite OFF",
+            Duration = 1,
+            Image = "zoom-out"
+        })
+
+        if Value then
+            -- เปิด Infinite Zoom
+            local currentMax = InfiniteZoomSlider.CurrentValue or 400
+            player.CameraMaxZoomDistance = currentMax
+            player.CameraMinZoomDistance = 0.5
+        else
+            -- ปิดและรีเซ็ตกลับค่าเดิม
+            player.CameraMaxZoomDistance = DefaultMaxZoom
+            player.CameraMinZoomDistance = 0.5
         end
     end,
 })
