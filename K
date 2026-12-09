@@ -2040,23 +2040,25 @@ local Paragraph = friendTab:CreateParagraph({Title = "ESP To Player And Highligh
 
 local Divider = friendTab:CreateDivider()
 
-local cctvButton = friendTab:CreateButton({
+-- ประกาศไว้ก่อน เพื่อให้ Callback อ้างถึงตัวเองได้
+local cctvButton
+
+cctvButton = friendTab:CreateButton({
     Name = "[ 🎥 ]  Spectator Player CCTV",
     Callback = function()
-        local selected = friendDropdown.CurrentOption[1]
-        local target = getPlayerFromSelection(selected)
+        local target = getSelectedPlayer()
 
         if isCCTVMode then
             -- ออกจากโหมด
             exitCCTVMode()
             disableAllESP()
-            cctvButton:Set("Name", "[ 🎥 ]  Spectator Player CCTV")
+            cctvButton:Set("[ 🎥 ]  Spectator Player CCTV")
         else
             if target then
                 disableAllESP()
                 enableHighlight(target)
                 enterCCTVMode(target)
-                cctvButton:Set("Name", "[ 🎥 ]  Spectator Player CCTV")
+                cctvButton:Set("[ 🎥 ]  Spectator Player CCTV")
             else
                 
             end
