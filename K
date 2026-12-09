@@ -1536,6 +1536,23 @@ local Button = BTab:CreateButton({
    end,
 })
 
+BTab:CreateKeybind({
+   Name = "[ 🔑 ]   Toggle Keybind Give Tool",
+   CurrentKeybind = "", -- ปุ่มเริ่มต้น (เปลี่ยนได้ตามต้องการ)
+   HoldToInteract = false,
+   Flag = "ToolsReGraKeybind",
+   Callback = function()
+      Rayfield:Notify({
+            Title =   "[ 🍭 ]  Teleport Tool",
+            Content = "[ ✅ ]  Teleport Tool Click",
+            Duration = 1,
+            Image = "lollipop",
+         })
+
+      loadstring(game:HttpGet("https://raw.githubusercontent.com/BregUDidp/Banana-Hub/refs/heads/main/ToolTp"))()
+   end,
+})
+
 local Paragraph = BTab:CreateParagraph({Title = "Teleport Tool For Player / Friend", Content = "Teleport Tool Is Good For Building"})
 
 local Divider = BTab:CreateDivider()
@@ -1554,6 +1571,23 @@ local Button = BTab:CreateButton({
          })
 
        loadstring(game:HttpGet("https://raw.githubusercontent.com/BregUDidp/Banana-Hub/refs/heads/main/ToolRecoil"))()
+   end,
+})
+
+BTab:CreateKeybind({
+   Name = "[ 🔑 ]   Toggle Keybind Give Tool",
+   CurrentKeybind = "", -- ปุ่มเริ่มต้น (เปลี่ยนได้ตามต้องการ)
+   HoldToInteract = false,
+   Flag = "ToolsReGraKeybind",
+   Callback = function()
+      Rayfield:Notify({
+            Title =   "[ 🚲 ]  Recoil Tool Running",
+            Content = "[ ✅ ]  Recoil Tool Running Click",
+            Duration = 1,
+            Image = "bike",
+         })
+
+      loadstring(game:HttpGet("https://raw.githubusercontent.com/BregUDidp/Banana-Hub/refs/heads/main/ToolRecoil"))()
    end,
 })
 
@@ -1578,6 +1612,23 @@ local Button = BTab:CreateButton({
    end,
 })
 
+BTab:CreateKeybind({
+   Name = "[ 🔑 ]   Toggle Keybind Give Tool",
+   CurrentKeybind = "", -- ปุ่มเริ่มต้น (เปลี่ยนได้ตามต้องการ)
+   HoldToInteract = false,
+   Flag = "ToolsReGraKeybind",
+   Callback = function()
+      Rayfield:Notify({
+            Title =   "[ ☄️ ]  Gravity Tool Running",
+            Content = "[ ✅ ]  Gravity Tool Running Click",
+            Duration = 1,
+            Image = "balloon",
+         })
+
+      loadstring(game:HttpGet("https://raw.githubusercontent.com/BregUDidp/Banana-Hub/refs/heads/main/Toolgravity"))()
+   end,
+})
+
 local Paragraph = BTab:CreateParagraph({Title = "Gravity Tools For Player / Friend", Content = "Gravity Tools Is Good For Speed Flash"})
 
 local Divider = BTab:CreateDivider()
@@ -1596,6 +1647,23 @@ local Button = BTab:CreateButton({
          })
 
        loadstring(game:HttpGet("https://raw.githubusercontent.com/BregUDidp/Banana-Hub/refs/heads/main/ToolsReGra"))()
+   end,
+})
+
+BTab:CreateKeybind({
+   Name = "[ 🔑 ]   Toggle Keybind Give Tool",
+   CurrentKeybind = "", -- ปุ่มเริ่มต้น (เปลี่ยนได้ตามต้องการ)
+   HoldToInteract = false,
+   Flag = "ToolsReGraKeybind",
+   Callback = function()
+      Rayfield:Notify({
+            Title =   "[ ☄️ ]   2 - Tools - Recoil Tools Running",
+            Content = "[ ✅ ]   2 - Tools - Recoil Tools Running Click",
+            Duration = 1,
+            Image = "ghost",
+         })
+
+      loadstring(game:HttpGet("https://raw.githubusercontent.com/BregUDidp/Banana-Hub/refs/heads/main/ToolsReGra"))()
    end,
 })
 
