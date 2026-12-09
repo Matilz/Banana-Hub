@@ -3395,7 +3395,6 @@ local Paragraph = espTab:CreateParagraph({Title = "The Circular Radar Player Is 
 
 local Divider = espTab:CreateDivider()
 
--- Variables
 local Players = game:GetService("Players")
 local LocalPlayer = Players.LocalPlayer
 
@@ -3404,7 +3403,6 @@ local ESPColor = Color3.fromRGB(138, 43, 179)  -- สีม่วง
 
 local PlayerESP = {}  
 
--- ฟังก์ชันสร้าง/อัปเดต ESP
 local function UpdatePlayerESP(player)
     if not EspEnabled then return end
     if not player.Character then return end
