@@ -1767,16 +1767,53 @@ local function exitCCTVMode()
     if savedCFrame then camera.CFrame = savedCFrame end
 end
 
-local friendDropdown = friendTab:CreateDropdown({
+-- ประกาศไว้ก่อน เพื่อให้ Callback อ้างถึงตัวเองได้
+local friendDropdown
+
+local function getPlayerList()
+    local list = {}
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= player then
+            table.insert(list, string.format("%s (%s) ←-→ ( 🟢 )", p.DisplayName, p.Name))
+        end
+    end
+    table.sort(list)
+    return list
+end
+
+local function getPlayerFromSelection(selected)
+    if type(selected) == "table" then selected = selected[1] end
+    if not selected or selected == "" then return nil end
+    -- เทียบจากชื่อจริง (ไม่พังถ้า DisplayName มีวงเล็บ)
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= player and string.find(selected, "(" .. p.Name .. ")", 1, true) then
+            return p
+        end
+    end
+    local friendName = selected:match("%((.-)%)") or selected
+    return Players:FindFirstChild(friendName)
+end
+
+local function getSelectedPlayer()
+    if not friendDropdown then return nil end
+    return getPlayerFromSelection(friendDropdown.CurrentOption)
+end
+
+friendDropdown = friendTab:CreateDropdown({
     Name = "[ 👥 ]  Dropdown Player Choose Player",
     Options = getPlayerList(),
     CurrentOption = {""},
     Flag = "FriendSelect",
     Callback = function(Option)
         -- อัปเดต ESP เมื่อเปลี่ยนเป้าหมาย
-        local selected = friendDropdown.CurrentOption[1]
-        local newTarget = getPlayerFromSelection(selected)
-        
+        local newTarget = getPlayerFromSelection(Option)
+
+        local currentESPHL = Rayfield.Flags["ESPHighlightToggle"] and Rayfield.Flags["ESPHighlightToggle"].CurrentValue or false
+        if newTarget and currentESPHL then
+            disableAllESP()
+            enableHighlight(newTarget)
+        end
+
         -- สำหรับ ESP และ Hitbox + Auto TP (เหมือนโค้ดเดิม)
         local currentAutoTP = Rayfield.Flags["AutoTPToggle"] and Rayfield.Flags["AutoTPToggle"].CurrentValue or false
         local currentHitbox = Rayfield.Flags["TargetHitboxToggle"] and Rayfield.Flags["TargetHitboxToggle"].CurrentValue or false
