@@ -1180,7 +1180,7 @@ local workspace = game:GetService("Workspace")
 
 local GravitySlider = PTab:CreateSlider({
     Name = "[ 📏 ]  Slider Player Gravity",
-    Range = {196.2, 5000},
+    Range = {0, 196.2},
     Increment = 1,
     Suffix = " Slider Gravity",
     CurrentValue = 196.2,
