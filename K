@@ -1222,7 +1222,6 @@ local InfiniteZoomEnabled = false
 local DefaultMaxZoom = 400  -- ค่าเริ่มต้นปกติของ Roblox
 local player = game.Players.LocalPlayer
 
--- สร้าง Slider ก่อน เพื่อให้ใช้งานได้ทันที
 local InfiniteZoomSlider = PTab:CreateSlider({
     Name = "[ 📏 ]  Infinite Zoom Distance",
     Range = {400, 10000},
