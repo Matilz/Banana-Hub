@@ -1353,6 +1353,50 @@ local Paragraph = PTab:CreateParagraph({Title = "Sitting For Playing Any Status 
 
 local Divider = PTab:CreateDivider()
 
+local GravityEnabled = false
+local DefaultGravity = 196.2
+local workspace = game:GetService("Workspace")
+
+local GravitySlider = PTab:CreateSlider({
+    Name = "[ 📏 ]  Slider Player Gravity",
+    Range = {196.2, 5000},
+    Increment = 1,
+    Suffix = " Slider Gravity",
+    CurrentValue = 196.2,
+    Flag = "GravitySlider",
+    Callback = function(Value)
+        if GravityEnabled then
+            workspace.Gravity = Value
+        end
+    end,
+})
+
+local GravityToggle = PTab:CreateToggle({
+    Name = "[ 🥊 ]  Player Gravity",
+    CurrentValue = false,
+    Flag = "GravityToggle",
+    Callback = function(Value)
+        GravityEnabled = Value
+        
+        Rayfield:Notify({
+            Title = Value and   "[ 🥊 ]  Player Gravity" or      "[ 🥊 ]  Player Gravity",
+            Content = Value and "[ ✅ ]  Player Gravity ON" or   "[ 🛑 ]  Player Gravity OFF",
+            Duration = 1,
+            Image = "boxing-glove"
+        })
+
+        if Value then
+            workspace.Gravity = GravitySlider.CurrentValue or 196.2
+        else
+            workspace.Gravity = DefaultGravity
+        end
+    end,
+})
+
+local Paragraph = PTab:CreateParagraph({Title = "The Gravity Jump Have A Space Jump Moon", Content = "The Gravity Jump Have A Space Jump In The Moon"})
+
+local Divider = PTab:CreateDivider()
+
 local InfiniteZoomEnabled = false
 local DefaultMaxZoom = 400  -- ค่าเริ่มต้นปกติของ Roblox
 local player = game.Players.LocalPlayer
@@ -3299,161 +3343,399 @@ local Paragraph = espTab:CreateParagraph({Title = "Hitbox Player / Friend And Ki
 
 local Divider = espTab:CreateDivider()
 
-local radarEnabled = false
-local radarGui = nil
-local radarFrame = nil
-local playerDots = {}
-local connection = nil
+-- ===== Pixel Radar =====
+-- ต้องมี espTab และ Rayfield จากสคริปต์หลักอยู่แล้ว (เหมือนโค้ดเดิม)
+do
+    local Players = game:GetService("Players")
+    local RunService = game:GetService("RunService")
+    local localPlayer = Players.LocalPlayer
 
-local radarSize = 240
-local radarRadius = radarSize / 2 - 20
-local maxDistance = 600
+    local radarEnabled = false
+    local radarGui = nil
+    local radarInner = nil
+    local radarScan = nil
+    local radarCount = nil
+    local radarRange = nil
+    local radarLed = nil
+    local playerDots = {}
+    local connection = nil
+    local lastCount = -1
 
--- ฟังก์ชันสร้าง Radar
-local function createRadar()
-    if radarGui then radarGui:Destroy() end
-    
-    radarGui = Instance.new("ScreenGui")
-    radarGui.Name = "CircularRadar"
-    radarGui.ResetOnSpawn = false
-    radarGui.Parent = game.Players.LocalPlayer:WaitForChild("PlayerGui")
-    
-    radarFrame = Instance.new("Frame")
-    radarFrame.Size = UDim2.new(0, radarSize, 0, radarSize)
-    radarFrame.Position = UDim2.new(1, -radarSize - 20, 0, 20)   -- ← เปลี่ยนตรงนี้เป็นด้านบนขวา
-    radarFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
-    radarFrame.BorderSizePixel = 0
-    radarFrame.Parent = radarGui
-    
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(1, 0)
-    corner.Parent = radarFrame
-    
-    local stroke = Instance.new("UIStroke")
-    stroke.Color = Color3.fromRGB(120, 100, 255)
-    stroke.Thickness = 2.5
-    stroke.Parent = radarFrame
-    
-    -- จุดตรงกลาง (ตัวเรา)
-    local centerDot = Instance.new("Frame")
-    centerDot.Size = UDim2.new(0, 10, 0, 10)
-    centerDot.Position = UDim2.new(0.5, -5, 0.5, -5)
-    centerDot.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-    centerDot.BorderSizePixel = 0
-    centerDot.Parent = radarFrame
-    
-    local centerCorner = Instance.new("UICorner")
-    centerCorner.CornerRadius = UDim.new(1, 0)
-    centerCorner.Parent = centerDot
-end
+    local radarSize = 240
+    local radarRadius = radarSize / 2 - 20
+    local maxDistance = 600
+    local P = 4 -- ขนาด 1 "พิกเซล" (คำนวณใหม่ตามขนาด Radar)
 
--- ฟังก์ชันอัพเดท Radar (เหมือนเดิม)
-local function updateRadar()
-    if not radarEnabled or not radarFrame then return end
-    
-    local localPlayer = game.Players.LocalPlayer
-    local localChar = localPlayer.Character
-    if not localChar or not localChar:FindFirstChild("HumanoidRootPart") then return end
-    
-    local localRoot = localChar.HumanoidRootPart
-    for _, dot in pairs(playerDots) do
-        dot:Destroy()
+    -- พาเลตสี (ธีมม่วงเรโทร)
+    local C = {
+        black    = Color3.fromRGB(8, 6, 16),
+        frame    = Color3.fromRGB(70, 48, 130),
+        light    = Color3.fromRGB(190, 160, 255),
+        dark     = Color3.fromRGB(34, 22, 70),
+        gold     = Color3.fromRGB(255, 205, 70),
+        goldHi   = Color3.fromRGB(255, 244, 170),
+        screen   = Color3.fromRGB(10, 12, 22),
+        gridDim  = Color3.fromRGB(26, 30, 52),
+        gridMid  = Color3.fromRGB(52, 60, 104),
+        ring     = Color3.fromRGB(70, 56, 140),
+        scan     = Color3.fromRGB(110, 255, 170),
+        text     = Color3.fromRGB(150, 255, 200),
+        dotMid   = Color3.fromRGB(180, 80, 255),
+        dotHigh  = Color3.fromRGB(255, 130, 255),
+        dotLow   = Color3.fromRGB(120, 50, 200),
+    }
+
+    -- ===== ฟังก์ชันช่วย =====
+    local function newFrame(parent, size, pos, color, name)
+        local f = Instance.new("Frame")
+        f.BorderSizePixel = 0
+        f.Size = size
+        f.Position = pos
+        f.BackgroundColor3 = color
+        if name then f.Name = name end
+        f.Parent = parent
+        return f
     end
-    playerDots = {}
-    
-    for _, player in ipairs(game.Players:GetPlayers()) do
-        if player ~= localPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
-            local root = player.Character.HumanoidRootPart
-            local distance = (localRoot.Position - root.Position).Magnitude
-            
-            if distance <= maxDistance then
-                local relativePos = (root.Position - localRoot.Position)
-                local angle = math.atan2(relativePos.X, relativePos.Z)
-                
-                local dotDistance = (distance / maxDistance) * radarRadius
-                
-                local x = math.sin(angle) * dotDistance
-                local z = math.cos(angle) * dotDistance
-                
-                local dot = Instance.new("Frame")
-                dot.Size = UDim2.new(0, 11, 0, 11)
-                dot.BackgroundColor3 = Color3.fromRGB(180, 80, 255)  -- สีม่วง
-                dot.BorderSizePixel = 0
-                dot.ZIndex = 10
-                
-                local dotCorner = Instance.new("UICorner")
-                dotCorner.CornerRadius = UDim.new(1, 0)
-                dotCorner.Parent = dot
-                
-                dot.Position = UDim2.new(0.5, x - 5.5, 0.5, z - 5.5)
-                dot.Parent = radarFrame
-                
-                table.insert(playerDots, dot)
-            end
+
+    local function addStroke(inst, color, thickness)
+        local s = Instance.new("UIStroke")
+        s.Color = color
+        s.Thickness = thickness
+        s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+        s.Parent = inst
+        return s
+    end
+
+    local function newLabel(parent, text, textSize, pos, size, color, alignX)
+        local l = Instance.new("TextLabel")
+        l.BackgroundTransparency = 1
+        l.Font = Enum.Font.Arcade
+        l.Text = text
+        l.TextSize = textSize
+        l.TextColor3 = color
+        l.TextStrokeColor3 = C.black
+        l.TextStrokeTransparency = 0
+        l.TextXAlignment = alignX or Enum.TextXAlignment.Center
+        l.Position = pos
+        l.Size = size
+        l.ZIndex = 20
+        l.Parent = parent
+        return l
+    end
+
+    local function clearDots()
+        for _, dot in pairs(playerDots) do
+            dot:Destroy()
+        end
+        playerDots = {}
+    end
+
+    local function setRangeText()
+        if radarRange then
+            radarRange.Text = tostring(math.floor(maxDistance)) .. "M"
         end
     end
+
+    -- ===== ฟังก์ชันสร้าง Radar =====
+    local function createRadar()
+        if radarGui then radarGui:Destroy() end
+        clearDots()
+        lastCount = -1
+
+        P = math.clamp(math.floor(radarSize / 40), 3, 16)
+        local frameT = P * 3
+        local total = radarSize + frameT * 2
+        local lineT = math.max(1, math.floor(P / 3))
+        local strokeT = math.max(2, math.floor(P / 2))
+
+        radarGui = Instance.new("ScreenGui")
+        radarGui.Name = "PixelRadar"
+        radarGui.ResetOnSpawn = false
+        radarGui.DisplayOrder = 10
+        radarGui.Parent = localPlayer:WaitForChild("PlayerGui")
+
+        -- กรอบรูปหลัก (มุมขวาบน)
+        local outer = newFrame(radarGui,
+            UDim2.new(0, total, 0, total),
+            UDim2.new(1, -total - 20, 0, 20 + P * 5),
+            C.frame, "Frame")
+        addStroke(outer, C.black, strokeT)
+
+        -- ขอบนูน (บน/ซ้าย สว่าง, ล่าง/ขวา มืด)
+        newFrame(outer, UDim2.new(1, 0, 0, P), UDim2.new(0, 0, 0, 0), C.light)
+        newFrame(outer, UDim2.new(0, P, 1, 0), UDim2.new(0, 0, 0, 0), C.light)
+        newFrame(outer, UDim2.new(1, 0, 0, P), UDim2.new(0, 0, 1, -P), C.dark)
+        newFrame(outer, UDim2.new(0, P, 1, 0), UDim2.new(1, -P, 0, 0), C.dark)
+
+        -- หมุดทองที่มุมทั้ง 4
+        local stud = P * 3
+        local studPos = {
+            UDim2.new(0, 0, 0, 0),
+            UDim2.new(1, -stud, 0, 0),
+            UDim2.new(0, 0, 1, -stud),
+            UDim2.new(1, -stud, 1, -stud),
+        }
+        for _, pos in ipairs(studPos) do
+            local s = newFrame(outer, UDim2.new(0, stud, 0, stud), pos, C.gold)
+            s.ZIndex = 5
+            addStroke(s, C.black, 1)
+            local hi = newFrame(s, UDim2.new(0, P, 0, P), UDim2.new(0, P / 2, 0, P / 2), C.goldHi)
+            hi.ZIndex = 6
+        end
+
+        -- หมุดเล็กกลางขอบ
+        local rivet = P * 2
+        local rivetPos = {
+            UDim2.new(0.5, -rivet / 2, 0, P / 2),
+            UDim2.new(0.5, -rivet / 2, 1, -rivet - P / 2),
+            UDim2.new(0, P / 2, 0.5, -rivet / 2),
+            UDim2.new(1, -rivet - P / 2, 0.5, -rivet / 2),
+        }
+        for _, pos in ipairs(rivetPos) do
+            local r = newFrame(outer, UDim2.new(0, rivet, 0, rivet), pos, C.dark)
+            r.ZIndex = 4
+            addStroke(r, C.black, 1)
+            newFrame(r, UDim2.new(0, P / 2 + 1, 0, P / 2 + 1), UDim2.new(0, 1, 0, 1), C.light).ZIndex = 5
+        end
+
+        -- แท็บชื่อด้านบน
+        local tabW, tabH = P * 18, P * 5
+        local tab = newFrame(outer,
+            UDim2.new(0, tabW, 0, tabH),
+            UDim2.new(0.5, -tabW / 2, 0, -tabH + P),
+            C.frame, "Title")
+        addStroke(tab, C.black, strokeT)
+        newFrame(tab, UDim2.new(1, 0, 0, P), UDim2.new(0, 0, 0, 0), C.light)
+        newFrame(tab, UDim2.new(1, 0, 0, P), UDim2.new(0, 0, 1, -P), C.dark).ZIndex = 1
+        newLabel(tab, "RADAR", math.clamp(P * 3, 12, 40),
+            UDim2.new(0, P * 4, 0, 0), UDim2.new(1, -P * 4, 1, 0), Color3.new(1, 1, 1))
+        radarLed = newFrame(tab, UDim2.new(0, P * 2, 0, P * 2), UDim2.new(0, P * 1.5, 0.5, -P), C.scan)
+        radarLed.ZIndex = 20
+        addStroke(radarLed, C.black, 1)
+
+        -- จอ Radar
+        radarInner = newFrame(outer,
+            UDim2.new(0, radarSize, 0, radarSize),
+            UDim2.new(0, frameT, 0, frameT),
+            C.screen, "Screen")
+        radarInner.ClipsDescendants = true
+        addStroke(radarInner, C.black, strokeT)
+
+        -- เส้นกริด
+        for i = 1, 3 do
+            local col = (i == 2) and C.gridMid or C.gridDim
+            newFrame(radarInner, UDim2.new(0, lineT, 1, 0),
+                UDim2.new(i / 4, -math.floor(lineT / 2), 0, 0), col)
+            newFrame(radarInner, UDim2.new(1, 0, 0, lineT),
+                UDim2.new(0, 0, i / 4, -math.floor(lineT / 2)), col)
+        end
+
+        -- วงระยะ (สี่เหลี่ยมสไตล์พิกเซล)
+        for _, scale in ipairs({0.5, 0.25}) do
+            local ring = Instance.new("Frame")
+            ring.AnchorPoint = Vector2.new(0.5, 0.5)
+            ring.Position = UDim2.new(0.5, 0, 0.5, 0)
+            ring.Size = UDim2.fromScale(scale, scale)
+            ring.BackgroundTransparency = 1
+            ring.BorderSizePixel = 0
+            ring.Parent = radarInner
+            local st = addStroke(ring, C.ring, lineT)
+            st.LineJoinMode = Enum.LineJoinMode.Miter
+        end
+
+        -- ลูกศรบอกทิศด้านหน้า (สามเหลี่ยมพิกเซล)
+        for row = 0, 2 do
+            local w = P * (1 + row * 2)
+            local tri = newFrame(radarInner, UDim2.new(0, w, 0, P),
+                UDim2.new(0.5, -w / 2, 0, P + row * P), C.gold)
+            tri.ZIndex = 8
+        end
+
+        -- เส้นสแกน
+        radarScan = newFrame(radarInner, UDim2.new(1, 0, 0, lineT * 2), UDim2.new(0, 0, 0, 0), C.scan, "Scan")
+        radarScan.BackgroundTransparency = 0.8
+        radarScan.ZIndex = 3
+
+        -- ตัวเรา (ตรงกลาง)
+        local center = newFrame(radarInner, UDim2.new(0, P * 2, 0, P * 2),
+            UDim2.new(0.5, -P, 0.5, -P), Color3.new(1, 1, 1), "Me")
+        center.ZIndex = 12
+        addStroke(center, C.black, 1)
+
+        -- ข้อความมุมจอ
+        local txtSize = math.clamp(P * 3, 10, 36)
+        radarCount = newLabel(radarInner, "x0", txtSize,
+            UDim2.new(0, P, 1, -txtSize - P / 2), UDim2.new(0.5, 0, 0, txtSize),
+            C.text, Enum.TextXAlignment.Left)
+        radarRange = newLabel(radarInner, "", txtSize,
+            UDim2.new(0.5, -P, 1, -txtSize - P / 2), UDim2.new(0.5, 0, 0, txtSize),
+            C.text, Enum.TextXAlignment.Right)
+        setRangeText()
+    end
+
+    -- ===== ฟังก์ชันอัพเดท Radar =====
+    local function getDot(plr)
+        local dot = playerDots[plr]
+        if dot and dot.Parent then return dot end
+        dot = Instance.new("Frame")
+        local size = math.max(6, P * 2)
+        dot.Size = UDim2.new(0, size, 0, size)
+        dot.AnchorPoint = Vector2.new(0.5, 0.5)
+        dot.BackgroundColor3 = C.dotMid
+        dot.BorderSizePixel = 0
+        dot.ZIndex = 10
+        addStroke(dot, C.black, 1)
+        dot.Parent = radarInner
+        playerDots[plr] = dot
+        return dot
+    end
+
+    local function updateRadar()
+        if not radarEnabled or not radarInner then return end
+
+        local now = os.clock()
+
+        -- เส้นสแกน + ไฟกะพริบ
+        if radarScan then
+            radarScan.Position = UDim2.new(0, 0, (now * 0.4) % 1, 0)
+        end
+        if radarLed then
+            radarLed.BackgroundColor3 = (math.floor(now * 2) % 2 == 0) and C.scan or C.dark
+        end
+
+        local char = localPlayer.Character
+        local localRoot = char and char:FindFirstChild("HumanoidRootPart")
+        if not localRoot then return end
+
+        -- หมุน Radar ตามทิศที่กล้องหันไป (ด้านบนจอ = ด้านหน้า)
+        local cam = workspace.CurrentCamera
+        local look = cam and cam.CFrame.LookVector or Vector3.new(0, 0, -1)
+        local flat = Vector3.new(look.X, 0, look.Z)
+        local basis = CFrame.identity
+        if flat.Magnitude > 0.001 then
+            basis = CFrame.lookAt(Vector3.zero, flat)
+        end
+
+        local half = radarSize / 2 - P * 2
+        local snap = math.max(1, math.floor(P / 2))
+        local blink = (math.floor(now * 4) % 2 == 0) and 0 or 0.25
+        local seen = {}
+        local count = 0
+
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= localPlayer then
+                local pchar = plr.Character
+                local proot = pchar and pchar:FindFirstChild("HumanoidRootPart")
+                if proot then
+                    local rel = proot.Position - localRoot.Position
+                    if rel.Magnitude <= maxDistance then
+                        local o = basis:VectorToObjectSpace(rel)
+                        local x = o.X / maxDistance * half
+                        local y = o.Z / maxDistance * half
+                        -- ล็อกตำแหน่งเป็นช่องพิกเซล
+                        x = math.floor(x / snap + 0.5) * snap
+                        y = math.floor(y / snap + 0.5) * snap
+
+                        local dot = getDot(plr)
+                        dot.Position = UDim2.new(0.5, x, 0.5, y)
+                        dot.BackgroundTransparency = blink
+                        if rel.Y > 12 then
+                            dot.BackgroundColor3 = C.dotHigh
+                        elseif rel.Y < -12 then
+                            dot.BackgroundColor3 = C.dotLow
+                        else
+                            dot.BackgroundColor3 = C.dotMid
+                        end
+                        dot.Visible = true
+                        seen[plr] = true
+                        count = count + 1
+                    end
+                end
+            end
+        end
+
+        for plr, dot in pairs(playerDots) do
+            if not seen[plr] then dot.Visible = false end
+        end
+
+        if radarCount and count ~= lastCount then
+            lastCount = count
+            radarCount.Text = "x" .. count
+        end
+    end
+
+    Players.PlayerRemoving:Connect(function(plr)
+        local dot = playerDots[plr]
+        if dot then
+            dot:Destroy()
+            playerDots[plr] = nil
+        end
+    end)
+
+    -- Toggle
+    local Toggle = espTab:CreateToggle({
+        Name = "[ 🎥 ]  Circular Player Radar   [ - Radar - ]",
+        CurrentValue = false,
+        Flag = "RadarToggle",
+        Callback = function(Value)
+            radarEnabled = Value
+
+            Rayfield:Notify({
+                Title = Value and   "[ 🎥 ]  Circular Radar ON" or "[ 🎥 ]  Circular Radar OFF",
+                Content = Value and "[ ✅ ]  Click Player Radar ON" or "[ 🛑 ]  Click Player Flying OFF",
+                Duration = 1,
+                Image = "radar"
+            })
+
+            if connection then
+                connection:Disconnect()
+                connection = nil
+            end
+
+            if Value then
+                createRadar()
+                connection = RunService.RenderStepped:Connect(updateRadar)
+            else
+                if radarGui then
+                    radarGui:Destroy()
+                    radarGui = nil
+                end
+                radarInner, radarScan, radarCount, radarRange, radarLed = nil, nil, nil, nil, nil
+                clearDots()
+            end
+        end,
+    })
+
+    -- Slider ปรับแต่ง
+    espTab:CreateSlider({
+        Name = "[ 📏 ]  Slider Player Radar",
+        Range = {50, 5000},
+        Increment = 10,
+        Suffix = " Distance Player Radar",
+        CurrentValue = maxDistance,
+        Flag = "RadarDistance",
+        Callback = function(Value)
+            maxDistance = Value
+            setRangeText()
+        end,
+    })
+
+    espTab:CreateSlider({
+        Name = "[ 📏 ]  Slider Size Radar",
+        Range = {180, 5000},
+        Increment = 10,
+        Suffix = " Size Player Radar",
+        CurrentValue = radarSize,
+        Flag = "RadarSize",
+        Callback = function(Value)
+            radarSize = Value
+            radarRadius = radarSize / 2 - 20
+            if radarEnabled then
+                createRadar() -- สร้างใหม่เพื่อให้กรอบพิกเซลสเกลตามขนาด
+            end
+        end,
+    })
 end
-
--- Toggle
-local Toggle = espTab:CreateToggle({
-    Name = "[ 🎥 ]  Circular Player Radar   [ - Radar - ]",
-    CurrentValue = false,
-    Flag = "RadarToggle",
-    Callback = function(Value)
-        radarEnabled = Value
-        
-        Rayfield:Notify({
-            Title = Value and   "[ 🎥 ]  Circular Radar ON" or "[ 🎥 ]  Circular Radar OFF",
-            Content = Value and "[ ✅ ]  Click Player Radar ON" or "[ 🛑 ]  Click Player Flying OFF",
-            Duration = 1,
-            Image = "radar"
-        })
-
-        if Value then
-            createRadar()
-            if connection then connection:Disconnect() end
-            connection = game:GetService("RunService").RenderStepped:Connect(updateRadar)
-        else
-            if connection then 
-                connection:Disconnect() 
-                connection = nil 
-            end
-            if radarGui then 
-                radarGui:Destroy() 
-                radarGui = nil 
-            end
-        end
-    end,
-})
-
--- Slider ปรับแต่ง
-espTab:CreateSlider({
-    Name = "[ 📏 ]  Slider Player Radar",
-    Range = {50, 5000},
-    Increment = 10,
-    Suffix = " Distance Player Radar",
-    CurrentValue = maxDistance,
-    Flag = "RadarDistance",
-    Callback = function(Value)
-        maxDistance = Value
-    end,
-})
-
-espTab:CreateSlider({
-    Name = "[ 📏 ]  Slider Size Radar",
-    Range = {180, 5000},
-    Increment = 10,
-    Suffix = " Size Player Radar",
-    CurrentValue = radarSize,
-    Flag = "RadarSize",
-    Callback = function(Value)
-        radarSize = Value
-        radarRadius = radarSize / 2 - 20
-        if radarFrame then
-            radarFrame.Size = UDim2.new(0, radarSize, 0, radarSize)
-        end
-    end,
-})
 
 local Paragraph = espTab:CreateParagraph({Title = "The Circular Radar Player Is It So Good", Content = "The Circular Radar Player Is It So Good And Have A Fuction"})
 
