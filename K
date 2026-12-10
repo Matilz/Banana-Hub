@@ -1174,241 +1174,6 @@ local Paragraph = PTab:CreateParagraph({Title = "Infinite Jumpping For Building 
 
 local Divider = PTab:CreateDivider()
 
-local CONFIG = {
-	INVISIBILITY_POSITION = Vector3.new(-25.95, 84, 3537.55),
-}
-
-local Players = game:GetService("Players")
-
-local player = Players.LocalPlayer
-local playerState = {
-	isInvisible = false,
-	toggleKey = CONFIG.TOGGLE_KEY,
-}
-
-local isTogglingInvis = false
-local invisToggle
-
--- Utility Functions
-local function setCharacterTransparency(character: Model, transparency: number)
-	for _, descendant in ipairs(character:GetDescendants()) do
-		if descendant:IsA("BasePart") or descendant:IsA("Decal") then
-			descendant.Transparency = transparency
-		end
-	end
-end
-
-local function getHumanoidRootPart(): BasePart?
-	local character = player.Character
-	if not character then
-		return nil
-	end
-	return character:FindFirstChild("HumanoidRootPart") :: BasePart?
-end
-
--- Core Functions
-local function applyInvisibilityState(enable: boolean)
-	if isTogglingInvis then
-		return
-	end
-
-	local character = player.Character
-	if not character then
-		warn("Character not found")
-		return
-	end
-
-	isTogglingInvis = true
-	playerState.isInvisible = enable
-
-	if enable then
-		local rootPart = getHumanoidRootPart()
-		if not rootPart then
-			warn("HumanoidRootPart not found")
-			playerState.isInvisible = false
-			isTogglingInvis = false
-			return
-		end
-
-		local savedCFrame = rootPart.CFrame
-
-		character:MoveTo(CONFIG.INVISIBILITY_POSITION)
-		task.wait(0.15)
-
-		local oldChair = workspace:FindFirstChild("invischair")
-		if oldChair then
-			oldChair:Destroy()
-		end
-
-		local seat = Instance.new("Seat")
-		seat.Name = "invischair"
-		seat.Anchored = false
-		seat.CanCollide = false
-		seat.Transparency = 1
-		seat.Position = CONFIG.INVISIBILITY_POSITION
-		seat.Parent = workspace
-
-		local weld = Instance.new("Weld")
-		weld.Part0 = seat
-		weld.Part1 = character:FindFirstChild("Torso") or character:FindFirstChild("UpperTorso")
-		weld.Parent = seat
-
-		task.wait()
-		seat.CFrame = savedCFrame
-
-		setCharacterTransparency(character, 0.5)
-	else
-		local invisChair = workspace:FindFirstChild("invischair")
-		if invisChair then
-			invisChair:Destroy()
-		end
-
-		if player.Character then
-			setCharacterTransparency(player.Character, 0)
-		end
-	end
-
-	task.wait(0.2)
-	isTogglingInvis = false
-end
-
-local function triggerInvisibilityFromKeybind()
-	if isTogglingInvis then
-		return
-	end
-
-	local nextState = not playerState.isInvisible
-	if invisToggle then
-		pcall(function()
-			invisToggle:Set(nextState)
-		end)
-	end
-	applyInvisibilityState(nextState)
-end
-
-local function resetPlayerState()
-	playerState.isInvisible = false
-	isTogglingInvis = false
-
-	local invisChair = workspace:FindFirstChild("invischair")
-	if invisChair then
-		invisChair:Destroy()
-	end
-
-	if player.Character then
-		setCharacterTransparency(player.Character, 0)
-	end
-
-	if invisToggle then
-		pcall(function()
-			invisToggle:Set(false)
-		end)
-	end
-end
-
-invisToggle = PTab:CreateToggle({
-	Name = "[ 👻 ]  Invisibility Character",
-	CurrentValue = false,
-	Flag = "InvisibilityToggle",
-	Callback = function(Value)
-		if Value ~= playerState.isInvisible then
-			applyInvisibilityState(Value)
-		end
-	end,
-})
-
-player.CharacterAdded:Connect(function()
-	resetPlayerState()
-end)
-
-Players.PlayerRemoving:Connect(function(leavingPlayer: Player)
-	if leavingPlayer == player then
-		local invisChair = workspace:FindFirstChild("invischair")
-		if invisChair then
-			invisChair:Destroy()
-		end
-	end
-end)
-
-if not player.Character then
-	player.CharacterAdded:Wait()
-end
-
-local Paragraph = PTab:CreateParagraph({Title = "The Invisible Is For Prank The Player Funny", Content = "The Invisible Is For Prank The Player Funny And Scared"})
-
-local Divider = PTab:CreateDivider()
-
-local SittingEnabled = false
-local SitConnection = nil
-local player = game.Players.LocalPlayer
-
-local function ForceSit()
-    local character = player.Character or player.CharacterAdded:Wait()
-    local humanoid = character:FindFirstChildOfClass("Humanoid")
-    
-    if humanoid then
-        humanoid.Sit = true
-        if humanoid.SeatPart then
-            humanoid.SeatPart = nil
-        end
-    end
-end
-local function ToggleSit(enabled)
-    SittingEnabled = enabled
-    if enabled then
-        ForceSit()
-        SitConnection = game:GetService("RunService").Heartbeat:Connect(function()
-            if SittingEnabled then
-                local character = player.Character
-                if character then
-                    local humanoid = character:FindFirstChildOfClass("Humanoid")
-                    if humanoid and humanoid.Sit == false then
-                        humanoid.Sit = true
-                    end
-                end
-            end
-        end)
-        player.CharacterAdded:Connect(function()
-            if SittingEnabled then
-                task.wait(0.5)
-                ForceSit()
-            end
-        end)
-    else
-        -- ปิดการนั่ง
-        if SitConnection then
-            SitConnection:Disconnect()
-            SitConnection = nil
-        end
-        local character = player.Character
-        if character then
-            local humanoid = character:FindFirstChildOfClass("Humanoid")
-            if humanoid then
-                humanoid.Sit = false
-            end
-        end
-    end
-end
-
-local Toggle = PTab:CreateToggle({
-   Name = "[ 🪑 ]  Forced To Sitting",
-   CurrentValue = false,
-   Flag = "Toggle1",
-   Callback = function(Value)
-       ToggleSit(Value)
-       Rayfield:Notify({
-            Title =   Value and "[ 🪑 ]  Forced To Sitting ON" or "[ 🪑 ]  Forced To Sitting OFF",
-            Content = Value and "[ ✅ ]  Forced To Sitting ON" or "[ 🛑 ]  Forced To Sitting OFF",
-            Duration = 1,
-            Image = "rocking-chair"
-        })
-   end,
-})
-
-local Paragraph = PTab:CreateParagraph({Title = "Sitting For Playing Any Status Map", Content = "Sitting For Playing Any Status Mapping"})
-
-local Divider = PTab:CreateDivider()
-
 local GravityEnabled = false
 local DefaultGravity = 196.2
 local workspace = game:GetService("Workspace")
@@ -1581,6 +1346,210 @@ PTab:CreateSlider({
 })
 
 local Paragraph = PTab:CreateParagraph({Title = "The Xray Have A WallCheck And Xray All Have A Lag", Content = "The Xray Have A WallCheck And Xray All Have A Perfect"})
+
+local Divider = PTab:CreateDivider()
+
+local CONFIG = {
+	INVISIBILITY_POSITION = Vector3.new(-25.95, 84, 3537.55),
+}
+
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+local playerState = {
+	isInvisible = false,
+}
+
+local isTogglingInvis = false
+local invisToggle
+
+local function setCharacterTransparency(character: Model, transparency: number)
+	for _, descendant in ipairs(character:GetDescendants()) do
+		if descendant:IsA("BasePart") or descendant:IsA("Decal") then
+			-- ไม่แตะ HumanoidRootPart ที่โปร่งใสอยู่แล้ว
+			if descendant.Name ~= "HumanoidRootPart" then
+				descendant.Transparency = transparency
+			end
+		end
+	end
+end
+
+local function getHumanoidRootPart(): BasePart?
+	local character = player.Character
+	if not character then
+		return nil
+	end
+	return character:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+local function removeInvisChair()
+	local chair = workspace:FindFirstChild("invischair")
+	if chair then
+		chair:Destroy()
+	end
+end
+
+local function applyInvisibilityState(enable: boolean)
+	if isTogglingInvis then
+		return
+	end
+
+	local character = player.Character
+	if not character then
+		warn("Character not found")
+		return
+	end
+
+	isTogglingInvis = true
+	playerState.isInvisible = enable
+
+	if enable then
+		local rootPart = getHumanoidRootPart()
+		local torso = character:FindFirstChild("Torso") or character:FindFirstChild("UpperTorso")
+
+		if not rootPart or not torso then
+			warn("HumanoidRootPart or Torso not found")
+			playerState.isInvisible = false
+			isTogglingInvis = false
+			return
+		end
+
+		local savedCFrame = rootPart.CFrame
+
+		character:MoveTo(CONFIG.INVISIBILITY_POSITION)
+		task.wait(0.15)
+
+		removeInvisChair()
+
+		local seat = Instance.new("Seat")
+		seat.Name = "invischair"
+		seat.Anchored = false
+		seat.CanCollide = false
+		seat.Transparency = 1
+		seat.Position = CONFIG.INVISIBILITY_POSITION
+		seat.Parent = workspace
+
+		local weld = Instance.new("Weld")
+		weld.Part0 = seat
+		weld.Part1 = torso
+		weld.Parent = seat
+
+		task.wait()
+		seat.CFrame = savedCFrame
+
+		setCharacterTransparency(character, 0.5)
+	else
+		removeInvisChair()
+		setCharacterTransparency(character, 0)
+	end
+
+	task.wait(0.2)
+	isTogglingInvis = false
+end
+
+local function resetPlayerState()
+	playerState.isInvisible = false
+	isTogglingInvis = false
+	removeInvisChair()
+
+	if invisToggle then
+		pcall(function()
+			invisToggle:Set(false)
+		end)
+	end
+end
+
+invisToggle = PTab:CreateToggle({
+	Name = "[ 👻 ]  Invisibility Character",
+	CurrentValue = false,
+	Flag = "InvisibilityToggle",
+	Callback = function(Value)
+		if Value ~= playerState.isInvisible then
+			applyInvisibilityState(Value)
+		end
+	end,
+})
+
+player.CharacterAdded:Connect(resetPlayerState)
+
+Players.PlayerRemoving:Connect(function(leavingPlayer: Player)
+	if leavingPlayer == player then
+		removeInvisChair()
+	end
+end)
+
+local Paragraph = PTab:CreateParagraph({Title = "The Invisible Is For Prank The Player Funny", Content = "The Invisible Is For Prank The Player Funny And Scared"})
+
+local Divider = PTab:CreateDivider()
+
+local SittingEnabled = false
+local SitConnection = nil
+local player = game.Players.LocalPlayer
+
+local function ForceSit()
+    local character = player.Character or player.CharacterAdded:Wait()
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    
+    if humanoid then
+        humanoid.Sit = true
+        if humanoid.SeatPart then
+            humanoid.SeatPart = nil
+        end
+    end
+end
+local function ToggleSit(enabled)
+    SittingEnabled = enabled
+    if enabled then
+        ForceSit()
+        SitConnection = game:GetService("RunService").Heartbeat:Connect(function()
+            if SittingEnabled then
+                local character = player.Character
+                if character then
+                    local humanoid = character:FindFirstChildOfClass("Humanoid")
+                    if humanoid and humanoid.Sit == false then
+                        humanoid.Sit = true
+                    end
+                end
+            end
+        end)
+        player.CharacterAdded:Connect(function()
+            if SittingEnabled then
+                task.wait(0.5)
+                ForceSit()
+            end
+        end)
+    else
+        -- ปิดการนั่ง
+        if SitConnection then
+            SitConnection:Disconnect()
+            SitConnection = nil
+        end
+        local character = player.Character
+        if character then
+            local humanoid = character:FindFirstChildOfClass("Humanoid")
+            if humanoid then
+                humanoid.Sit = false
+            end
+        end
+    end
+end
+
+local Toggle = PTab:CreateToggle({
+   Name = "[ 🪑 ]  Forced To Sitting",
+   CurrentValue = false,
+   Flag = "Toggle1",
+   Callback = function(Value)
+       ToggleSit(Value)
+       Rayfield:Notify({
+            Title =   Value and "[ 🪑 ]  Forced To Sitting ON" or "[ 🪑 ]  Forced To Sitting OFF",
+            Content = Value and "[ ✅ ]  Forced To Sitting ON" or "[ 🛑 ]  Forced To Sitting OFF",
+            Duration = 1,
+            Image = "rocking-chair"
+        })
+   end,
+})
+
+local Paragraph = PTab:CreateParagraph({Title = "Sitting For Playing Any Status Map", Content = "Sitting For Playing Any Status Mapping"})
 
 local Divider = PTab:CreateDivider()
 
@@ -2045,39 +2014,60 @@ friendTab:CreateButton({
     end
 end})
 
--- Auto Teleport
 friendTab:CreateToggle({
     Name = "[ 🪑 ]  Auto Teleport To Player Sit Head",
     CurrentValue = false,
     Flag = "AutoTPToggle",
     Callback = function(Value)
-        -- โค้ด Auto TP เดิมของคุณ (ย่อให้กระชับ)
-        if autoTPConnection then autoTPConnection:Disconnect() end
+        if autoTPConnection then
+            autoTPConnection:Disconnect()
+            autoTPConnection = nil
+        end
         autoTargetName = nil
 
-        if Value then
-            local selected = friendDropdown.CurrentOption[1]
-            local targetPlayer = getPlayerFromSelection(selected)
-            if not targetPlayer then 
-                Rayfield.Flags["AutoTPToggle"]:Set(false)
-                return 
-            end
-            autoTargetName = targetPlayer.Name
-            local char = player.Character or player.CharacterAdded:Wait()
-            local hrp = char:WaitForChild("HumanoidRootPart", 5)
-            if hrp then savedCFrame = hrp.CFrame end
-
-            autoTPConnection = RunService.Heartbeat:Connect(function()
-                if not autoTargetName then return end
-                local target = Players:FindFirstChild(autoTargetName)
-                if not target or not target.Character then return end
-                local targetHRP = target.Character:FindFirstChild("HumanoidRootPart")
-                local myHRP = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-                if targetHRP and myHRP then
-                    myHRP.CFrame = targetHRP.CFrame + Vector3.new(0, 4, 0)
-                end
-            end)
+        -- ปิด: ลุกขึ้นและกลับตำแหน่งเดิม
+        if not Value then
+            local char = player.Character
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            if hum then hum.Sit = false end
+            if hrp and savedCFrame then hrp.CFrame = savedCFrame end
+            return
         end
+
+        local selected = friendDropdown.CurrentOption[1]
+        local targetPlayer = getPlayerFromSelection(selected)
+        if not targetPlayer then
+            Rayfield.Flags["AutoTPToggle"]:Set(false)
+            return
+        end
+
+        autoTargetName = targetPlayer.Name
+        local char = player.Character or player.CharacterAdded:Wait()
+        local hrp = char:WaitForChild("HumanoidRootPart", 5)
+        if hrp then savedCFrame = hrp.CFrame end
+
+        autoTPConnection = RunService.Heartbeat:Connect(function()
+            if not autoTargetName then return end
+
+            local target = Players:FindFirstChild(autoTargetName)
+            local targetHead = target and target.Character and target.Character:FindFirstChild("Head")
+
+            local myChar = player.Character
+            local myHRP = myChar and myChar:FindFirstChild("HumanoidRootPart")
+            local myHum = myChar and myChar:FindFirstChildOfClass("Humanoid")
+            if not (targetHead and myHRP and myHum) then return end
+
+            -- นั่งจริง: บังคับท่านั่งไว้ตลอด ไม่ให้ลุกเอง
+            myHum.Sit = true
+
+            -- วางตัวบนหัว (ปรับเลข 1.6 ขึ้น/ลงได้ถ้านั่งลอยหรือจมหัว)
+            myHRP.CFrame = targetHead.CFrame * CFrame.new(0, targetHead.Size.Y / 2 + 1.6, 0)
+
+            -- กันตัวกระเด็นจากแรงเฉื่อย
+            myHRP.AssemblyLinearVelocity = Vector3.zero
+            myHRP.AssemblyAngularVelocity = Vector3.zero
+        end)
     end
 })
 
