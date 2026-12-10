@@ -630,21 +630,6 @@ local char = player.Character or player.CharacterAdded:Wait()
 local hrp = char:WaitForChild("HumanoidRootPart")
 local humanoid = char:WaitForChild("Humanoid")
 
-local superSpeed = false
-local runSpeed = 16
-local noclipEnabled = false
-
-local function toggleSpeed(on)
-    superSpeed = on
-    humanoid.WalkSpeed = superSpeed and runSpeed or 16
-    Rayfield:Notify({
-        Title = superSpeed and "[ 🏃 ]  Become Speed Flash!" or "[ 🚶‍♂️ ]  Become Speed Normal!",
-        Content = superSpeed and "[ ✅ ] Speed Running ON" or "[ 🛑 ]  Speed Running OFF",
-        Duration = 1,
-        Image = "bike",
-    })
-end
-
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -839,8 +824,6 @@ local function cleanupFly()
     end
 end
 
--- ================== Mode Manager ==================
--- Invincible / Swimming / Spinning เลือกได้ทีละโหมด (เปิดอันใหม่ อันเก่าจะปิดเอง)
 local suppress = false
 
 local function onModeChanged()
@@ -1045,6 +1028,52 @@ local Paragraph = PTab:CreateParagraph({Title = "The Flying Have A So Much Mode 
 
 local Divider = PTab:CreateDivider()
 
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+local superSpeed = false
+local runSpeed = 16
+local humanoid = nil
+local speedConn = nil
+
+local function applySpeed()
+    if humanoid and humanoid.Parent then
+        humanoid.WalkSpeed = superSpeed and runSpeed or 16
+    end
+end
+
+local function bindCharacter(char)
+    humanoid = char:WaitForChild("Humanoid")
+
+    -- ตั้งความเร็วทันทีหลังเกิดใหม่
+    applySpeed()
+
+    -- กันเกม/สคริปต์อื่นรีเซ็ตค่ากลับเป็นค่าเดิม
+    if speedConn then speedConn:Disconnect() end
+    speedConn = humanoid:GetPropertyChangedSignal("WalkSpeed"):Connect(function()
+        if superSpeed and humanoid.WalkSpeed ~= runSpeed then
+            humanoid.WalkSpeed = runSpeed
+        end
+    end)
+end
+
+-- ผูกกับตัวละครปัจจุบัน และทุกครั้งที่เกิดใหม่
+if player.Character then
+    task.spawn(bindCharacter, player.Character)
+end
+player.CharacterAdded:Connect(bindCharacter)
+
+local function toggleSpeed(on)
+    superSpeed = on
+    applySpeed()
+    Rayfield:Notify({
+        Title = superSpeed and "[ 🏃 ]  Become Speed Flash!" or "[ 🚶‍♂️ ]  Become Speed Normal!",
+        Content = superSpeed and "[ ✅ ] Speed Running ON" or "[ 🛑 ]  Speed Running OFF",
+        Duration = 1,
+        Image = "bike",
+    })
+end
+
 local speedToggle = PTab:CreateToggle({
     Name = "[ 🏃‍♀️ ]  Walking Or Running",
     CurrentValue = false,
@@ -1061,9 +1090,7 @@ local speedSlider = PTab:CreateSlider({
     Flag = "RunSpeed",
     Callback = function(val)
         runSpeed = val
-        if superSpeed and humanoid then
-            humanoid.WalkSpeed = runSpeed
-        end
+        applySpeed()
     end
 })
 
@@ -1073,6 +1100,42 @@ local Divider = PTab:CreateDivider()
 
 local InfiniteJumpEnabled = false
 
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local player = Players.LocalPlayer
+
+local InfiniteJumpEnabled = false
+local jumpPower = 50
+local humanoid = nil
+local jumpConn = nil
+
+local function applyJump()
+    if humanoid and humanoid.Parent then
+        humanoid.UseJumpPower = true -- กันเกมที่ใช้ JumpHeight แทน
+        humanoid.JumpPower = jumpPower
+    end
+end
+
+local function bindCharacter(char)
+    humanoid = char:WaitForChild("Humanoid")
+
+    -- ตั้งค่าทันทีหลังเกิดใหม่
+    applyJump()
+
+    -- กันเกม/สคริปต์อื่นรีเซ็ตค่ากลับ
+    if jumpConn then jumpConn:Disconnect() end
+    jumpConn = humanoid:GetPropertyChangedSignal("JumpPower"):Connect(function()
+        if humanoid.JumpPower ~= jumpPower then
+            humanoid.JumpPower = jumpPower
+        end
+    end)
+end
+
+if player.Character then
+    task.spawn(bindCharacter, player.Character)
+end
+player.CharacterAdded:Connect(bindCharacter)
+
 PTab:CreateToggle({
     Name = "[ 🦘 ]  Infinite Jump Power",
     CurrentValue = false,
@@ -1080,13 +1143,11 @@ PTab:CreateToggle({
     Callback = function(Value)
         InfiniteJumpEnabled = Value
         Rayfield:Notify({
-            Title = Value and   "[ 🦘 ]  Infinite Power Jump On" or "[ 🦘 ]  Infinite Power Jump Off",
-            Content = Value and "[ ✅ ]  Infinite Power Jump On" or "[ 🛑 ]  Infinite Power Jump Off",
+            Title = Value and "[ 🦘 ]  Infinite Power Jump" or "[ 🦘 ]  Infinite Power Jump",
+            Content = Value and "[ ✅ ]  Infinite Power Jump ON" or "[ 🛑 ]  Infinite Power Jump OFF",
             Duration = 1,
             Image = "rabbit"
         })
-        if Value then
-        end
     end
 })
 
@@ -1098,19 +1159,14 @@ PTab:CreateSlider({
     CurrentValue = 50,
     Flag = "JumpPowerSlider",
     Callback = function(Value)
-        local player = game.Players.LocalPlayer
-        if player.Character and player.Character:FindFirstChildOfClass("Humanoid") then
-            player.Character.Humanoid.JumpPower = Value
-        end
+        jumpPower = Value
+        applyJump()
     end
 })
 
-game:GetService("UserInputService").JumpRequest:Connect(function()
-    if InfiniteJumpEnabled then
-        local player = game.Players.LocalPlayer
-        if player.Character and player.Character:FindFirstChildOfClass("Humanoid") then
-            player.Character.Humanoid:ChangeState("Jumping")
-        end
+UserInputService.JumpRequest:Connect(function()
+    if InfiniteJumpEnabled and humanoid and humanoid.Parent then
+        humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
     end
 end)
 
@@ -1372,17 +1428,17 @@ local GravitySlider = PTab:CreateSlider({
 })
 
 local GravityToggle = PTab:CreateToggle({
-    Name = "[ 🥊 ]  Player Gravity",
+    Name = "[ 🏀 ]  Player Gravity Jump",
     CurrentValue = false,
     Flag = "GravityToggle",
     Callback = function(Value)
         GravityEnabled = Value
         
         Rayfield:Notify({
-            Title = Value and   "[ 🥊 ]  Player Gravity" or      "[ 🥊 ]  Player Gravity",
-            Content = Value and "[ ✅ ]  Player Gravity ON" or   "[ 🛑 ]  Player Gravity OFF",
+            Title = Value and   "[ 🏀 ]  Player Gravity Jump" or      "[ 🏀 ]  Player Gravity Jump",
+            Content = Value and "[ ✅ ]  Player Gravity Jump ON" or   "[ 🛑 ]  Player Gravity Jump OFF",
             Duration = 1,
-            Image = "boxing-glove"
+            Image = "basketball"
         })
 
         if Value then
@@ -1528,26 +1584,33 @@ local Paragraph = PTab:CreateParagraph({Title = "The Xray Have A WallCheck And X
 
 local Divider = PTab:CreateDivider()
 
-local noclipToggle = PTab:CreateToggle({
-   Name = "[ 🧱 ]  Noclips Walling Hole",
-   CurrentValue = false,
-   Flag = "Toggle1",
-   Callback = function(Value)
-       noclipEnabled= Value
+local noclipEnabled = false
+local char = player.Character
 
-       Rayfield:Notify({
-            Title = Value and   "[ 🧱 ]  Walling Mode On" or "[ 🧱 ]  Walling Mode Off",
+player.CharacterAdded:Connect(function(newChar)
+    char = newChar
+end)
+
+local noclipToggle = PTab:CreateToggle({
+    Name = "[ 🧱 ]  Noclips Walling Hole",
+    CurrentValue = false,
+    Flag = "Toggle1",
+    Callback = function(Value)
+        noclipEnabled = Value
+        Rayfield:Notify({
+            Title = Value and "[ 🧱 ]  Walling Mode On" or "[ 🧱 ]  Walling Mode Off",
             Content = Value and "[ ✅ ]  Walling Noclips Enable!" or "[ 🛑 ]  Walling Noclips Disabled!",
             Duration = 1,
             Image = "brick-wall"
         })
-   end,
+    end,
 })
 
 RS.Stepped:Connect(function()
+    char = player.Character or char
     if noclipEnabled and char then
-        for _,part in pairs(char:GetDescendants()) do
-            if part:IsA("BasePart") then part.CanCollide=false end
+        for _, part in ipairs(char:GetDescendants()) do
+            if part:IsA("BasePart") then part.CanCollide = false end
         end
     end
 end)
@@ -3348,6 +3411,7 @@ local Divider = espTab:CreateDivider()
 do
     local Players = game:GetService("Players")
     local RunService = game:GetService("RunService")
+    local UserInputService = game:GetService("UserInputService")
     local localPlayer = Players.LocalPlayer
 
     local radarEnabled = false
@@ -3360,6 +3424,13 @@ do
     local playerDots = {}
     local connection = nil
     local lastCount = -1
+    local radarPos = nil   -- ตำแหน่งที่ลากไปล่าสุด (nil = ตำแหน่งเริ่มต้นมุมขวาบน)
+    local dragConns = {}
+
+    local function disconnectDrag()
+        for _, c in ipairs(dragConns) do c:Disconnect() end
+        dragConns = {}
+    end
 
     local radarSize = 240
     local radarRadius = radarSize / 2 - 20
@@ -3439,6 +3510,7 @@ do
     -- ===== ฟังก์ชันสร้าง Radar =====
     local function createRadar()
         if radarGui then radarGui:Destroy() end
+        disconnectDrag()
         clearDots()
         lastCount = -1
 
@@ -3451,13 +3523,14 @@ do
         radarGui = Instance.new("ScreenGui")
         radarGui.Name = "PixelRadar"
         radarGui.ResetOnSpawn = false
+        radarGui.IgnoreGuiInset = true
         radarGui.DisplayOrder = 10
         radarGui.Parent = localPlayer:WaitForChild("PlayerGui")
 
         -- กรอบรูปหลัก (มุมขวาบน)
         local outer = newFrame(radarGui,
             UDim2.new(0, total, 0, total),
-            UDim2.new(1, -total - 20, 0, 20 + P * 5),
+            radarPos or UDim2.new(1, -total - 20, 0, 20 + P * 5),
             C.frame, "Frame")
         addStroke(outer, C.black, strokeT)
 
@@ -3512,6 +3585,55 @@ do
         radarLed = newFrame(tab, UDim2.new(0, P * 2, 0, P * 2), UDim2.new(0, P * 1.5, 0.5, -P), C.scan)
         radarLed.ZIndex = 20
         addStroke(radarLed, C.black, 1)
+
+        -- ชั้นโปร่งใสสำหรับลากเลื่อน Radar (ลากอิสระ ไม่จำกัดขอบจอ ทั้งเมาส์และทัช)
+        local handle = Instance.new("TextButton")
+        handle.Name = "DragHandle"
+        handle.Text = ""
+        handle.AutoButtonColor = false
+        handle.Active = true
+        handle.BackgroundTransparency = 1
+        handle.BorderSizePixel = 0
+        handle.Size = UDim2.new(1, 0, 1, 0)
+        handle.ZIndex = 30
+        handle.Parent = outer
+
+        local dragging = false
+        local dragInput = nil
+        local dragStart, startPos
+
+        handle.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1
+                or input.UserInputType == Enum.UserInputType.Touch then
+                dragging = true
+                dragInput = input
+                dragStart = input.Position
+                startPos = outer.Position
+            end
+        end)
+
+        -- ปล่อยเมาส์/นิ้ว = หยุดลาก (ดักที่ UserInputService เพื่อไม่ให้ค้างแม้เมาส์หลุดออกนอก Radar)
+        table.insert(dragConns, UserInputService.InputEnded:Connect(function(input)
+            if dragging and (input == dragInput
+                or input.UserInputType == Enum.UserInputType.MouseButton1) then
+                dragging = false
+                dragInput = nil
+                radarPos = outer.Position
+            end
+        end))
+
+        -- ลากเลื่อนอิสระ (ไม่มี clamp)
+        table.insert(dragConns, UserInputService.InputChanged:Connect(function(input)
+            if not dragging then return end
+            if input.UserInputType == Enum.UserInputType.MouseMovement
+                or input.UserInputType == Enum.UserInputType.Touch then
+                local d = input.Position - dragStart
+                outer.Position = UDim2.new(
+                    startPos.X.Scale, startPos.X.Offset + d.X,
+                    startPos.Y.Scale, startPos.Y.Offset + d.Y
+                )
+            end
+        end))
 
         -- จอ Radar
         radarInner = newFrame(outer,
@@ -3701,6 +3823,7 @@ do
                     radarGui = nil
                 end
                 radarInner, radarScan, radarCount, radarRange, radarLed = nil, nil, nil, nil, nil
+                disconnectDrag()
                 clearDots()
             end
         end,
