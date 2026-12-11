@@ -1169,7 +1169,6 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local LocalPlayer = Players.LocalPlayer
 
--- การตั้งค่าเริ่มต้น (ForceField สีม่วง 138, 43, 179)
 local Config = {
 	Enabled = false,
 	PlatformSize = Vector3.new(6, 0.5, 6),        -- ขนาด กว้าง x หนา x ลึก
@@ -1256,7 +1255,7 @@ PTab:CreateSlider({
 	end,
 })
 
-local Paragraph = PTab:CreateParagraph({Title = "", Content = ""})
+local Paragraph = PTab:CreateParagraph({Title = "The Floating Platform Is For Building Anything For Much", Content = "The Floating Platform Is For Building Anything For Much And Easy To Use"})
 
 local Divider = PTab:CreateDivider()
 
