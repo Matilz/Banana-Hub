@@ -1165,6 +1165,101 @@ local Paragraph = PTab:CreateParagraph({Title = "Infinite Jumpping For Building 
 
 local Divider = PTab:CreateDivider()
 
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+-- การตั้งค่าเริ่มต้น (ForceField สีม่วง 138, 43, 179)
+local Config = {
+	Enabled = false,
+	PlatformSize = Vector3.new(6, 0.5, 6),        -- ขนาด กว้าง x หนา x ลึก
+	OffsetY = -3.25,                             -- ระยะห่างใต้จุดกึ่งกลางตัวละคร (HumanoidRootPart)
+	Transparency = 0.15,                         -- ความโปร่งใส (0 = ทึบ, 1 = ล่องหน)
+	Color = Color3.fromRGB(138, 43, 179),        -- สีม่วง (138, 43, 179)
+	Material = Enum.Material.ForceField          -- ล็อกวัสดุเป็น ForceField
+}
+
+-- สร้าง Part แผ่นลอย
+local platform = Instance.new("Part")
+platform.Name = "FootFloatingPlatform"
+platform.Anchored = true
+platform.CanCollide = false
+platform.Size = Config.PlatformSize
+platform.Transparency = Config.Transparency
+platform.Color = Config.Color
+platform.Material = Config.Material
+platform.TopSurface = Enum.SurfaceType.Smooth
+platform.BottomSurface = Enum.SurfaceType.Smooth
+platform.Parent = workspace
+
+-- อัปเดตตำแหน่งและการชนของแผ่นลอยทุกเฟรม
+RunService.RenderStepped:Connect(function()
+	local character = LocalPlayer.Character
+	local rootPart = character and character:FindFirstChild("HumanoidRootPart")
+
+	if Config.Enabled and rootPart then
+		platform.CanCollide = true
+		platform.Transparency = Config.Transparency
+		platform.Size = Config.PlatformSize
+		platform.Color = Config.Color
+		platform.Material = Config.Material
+
+		-- จัดตำแหน่งให้อยู่ใต้เท้าตามแนวแกน Y (ไม่หมุนตามการหันซ้ายขวาเพื่อกันอาการสะดุด)
+		local targetPos = Vector3.new(
+			rootPart.Position.X,
+			rootPart.Position.Y + Config.OffsetY,
+			rootPart.Position.Z
+		)
+		platform.CFrame = CFrame.new(targetPos)
+	else
+		platform.CanCollide = false
+		platform.Transparency = 1
+	end
+end)
+
+-- ล้างแผ่นลอยเมื่อปิดสคริปต์หรือออกเกม
+LocalPlayer.CharacterRemoving:Connect(function()
+	platform.CanCollide = false
+	platform.Transparency = 1
+end)
+
+PTab:CreateToggle({
+	Name = "[ 🏄🏻‍♂️ ]  Floating Platform Player",
+	CurrentValue = false,
+	Flag = "TogglePlatform",
+	Callback = function(Value)
+		Config.Enabled = Value
+	end,
+})
+
+PTab:CreateSlider({
+	Name = "[ 📏 ]  Slider Floating Platform",
+	Range = {-6, 0},
+	Increment = 0.05,
+	Suffix = " High Floating Platform",
+	CurrentValue = -3.25,
+	Flag = "HeightOffset",
+	Callback = function(Value)
+		Config.OffsetY = Value
+	end,
+})
+
+PTab:CreateSlider({
+	Name = "[ 📏 ]  Slider Size Floating Platform",
+	Range = {2, 20},
+	Increment = 0.5,
+	Suffix = " Size Floating Platfrom",
+	CurrentValue = 6,
+	Flag = "PlatformSize",
+	Callback = function(Value)
+		Config.PlatformSize = Vector3.new(Value, 0.5, Value)
+	end,
+})
+
+local Paragraph = PTab:CreateParagraph({Title = "", Content = ""})
+
+local Divider = PTab:CreateDivider()
+
 local GravityEnabled = false
 local DefaultGravity = 196.2
 local workspace = game:GetService("Workspace")
