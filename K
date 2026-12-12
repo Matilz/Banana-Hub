@@ -1169,66 +1169,31 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local LocalPlayer = Players.LocalPlayer
 
-local Config = {
-	Enabled = false,
-	PlatformSize = Vector3.new(6, 0.5, 6),        -- ขนาด กว้าง x หนา x ลึก
-	OffsetY = -3.25,                             -- ระยะห่างใต้จุดกึ่งกลางตัวละคร (HumanoidRootPart)
-	Transparency = 0.15,                         -- ความโปร่งใส (0 = ทึบ, 1 = ล่องหน)
-	Color = Color3.fromRGB(138, 43, 179),        -- สีม่วง (138, 43, 179)
-	Material = Enum.Material.ForceField          -- ล็อกวัสดุเป็น ForceField
-}
+local enabled, offsetY = false, -3.25
 
--- สร้าง Part แผ่นลอย
 local platform = Instance.new("Part")
 platform.Name = "FootFloatingPlatform"
 platform.Anchored = true
-platform.CanCollide = false
-platform.Size = Config.PlatformSize
-platform.Transparency = Config.Transparency
-platform.Color = Config.Color
-platform.Material = Config.Material
-platform.TopSurface = Enum.SurfaceType.Smooth
-platform.BottomSurface = Enum.SurfaceType.Smooth
-platform.Parent = workspace
+platform.Size = Vector3.new(6, 0.5, 6)
+platform.Transparency = 0.15
+platform.Color = Color3.fromRGB(138, 43, 179)
+platform.Material = Enum.Material.ForceField
 
--- อัปเดตตำแหน่งและการชนของแผ่นลอยทุกเฟรม
 RunService.RenderStepped:Connect(function()
-	local character = LocalPlayer.Character
-	local rootPart = character and character:FindFirstChild("HumanoidRootPart")
+	local char = LocalPlayer.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
 
-	if Config.Enabled and rootPart then
-		platform.CanCollide = true
-		platform.Transparency = Config.Transparency
-		platform.Size = Config.PlatformSize
-		platform.Color = Config.Color
-		platform.Material = Config.Material
-
-		-- จัดตำแหน่งให้อยู่ใต้เท้าตามแนวแกน Y (ไม่หมุนตามการหันซ้ายขวาเพื่อกันอาการสะดุด)
-		local targetPos = Vector3.new(
-			rootPart.Position.X,
-			rootPart.Position.Y + Config.OffsetY,
-			rootPart.Position.Z
-		)
-		platform.CFrame = CFrame.new(targetPos)
-	else
-		platform.CanCollide = false
-		platform.Transparency = 1
+	platform.Parent = enabled and root and workspace or nil
+	if platform.Parent then
+		platform.CFrame = CFrame.new(root.Position + Vector3.new(0, offsetY, 0))
 	end
-end)
-
--- ล้างแผ่นลอยเมื่อปิดสคริปต์หรือออกเกม
-LocalPlayer.CharacterRemoving:Connect(function()
-	platform.CanCollide = false
-	platform.Transparency = 1
 end)
 
 PTab:CreateToggle({
 	Name = "[ 🏄🏻‍♂️ ]  Floating Platform Player",
 	CurrentValue = false,
 	Flag = "TogglePlatform",
-	Callback = function(Value)
-		Config.Enabled = Value
-	end,
+	Callback = function(v) enabled = v end,
 })
 
 PTab:CreateSlider({
@@ -1236,23 +1201,19 @@ PTab:CreateSlider({
 	Range = {-6, 0},
 	Increment = 0.05,
 	Suffix = " High Floating Platform",
-	CurrentValue = -3.25,
+	CurrentValue = offsetY,
 	Flag = "HeightOffset",
-	Callback = function(Value)
-		Config.OffsetY = Value
-	end,
+	Callback = function(v) offsetY = v end,
 })
 
 PTab:CreateSlider({
-	Name = "[ 📏 ]  Slider Size Floating Platform",
+	Name = "[ 📏 ]  Slider Size Floating",
 	Range = {2, 20},
 	Increment = 0.5,
-	Suffix = " Size Floating Platfrom",
+	Suffix = " Size Floating Platform",
 	CurrentValue = 6,
 	Flag = "PlatformSize",
-	Callback = function(Value)
-		Config.PlatformSize = Vector3.new(Value, 0.5, Value)
-	end,
+	Callback = function(v) platform.Size = Vector3.new(v, 0.5, v) end,
 })
 
 local Paragraph = PTab:CreateParagraph({Title = "The Floating Platform Is For Building Anything For Much", Content = "The Floating Platform Is For Building Anything For Much And Easy To Use"})
@@ -2979,378 +2940,106 @@ local Paragraph = espTab:CreateParagraph({Title = "The Tic Tac Toe Have A Full P
 
 local Divider = espTab:CreateDivider()
 
--- ตัวแปรเก็บตำแหน่ง Spawn
-local SavedSpawnCFrame = nil
-local SpawnMarker = nil
+local LocalPlayer = game:GetService("Players").LocalPlayer
+local savedCFrame
 
--- สีม่วงตามที่ต้องการ
-local PURPLE_COLOR = Color3.fromRGB(138, 43, 179)
-
-local function CreateSpawnMarker(cframe)
-    -- ลบ Marker เก่าถ้ามี
-    if SpawnMarker and SpawnMarker.Parent then
-        SpawnMarker:Destroy()
-    end
-
-    -- สร้าง Part เป็นวงกลมเล็ก ๆ บนพื้น
-    local marker = Instance.new("Part")
-    marker.Name = "SpawnMarker"
-    marker.Shape = Enum.PartType.Cylinder
-    marker.Size = Vector3.new(4, 0.2, 4)           -- ขนาดวงกลม
-    marker.CFrame = cframe * CFrame.Angles(math.rad(90), 0, 0)
-    marker.Color = PURPLE_COLOR
-    marker.Material = Enum.Material.Neon
-    marker.Transparency = 0.25
-    marker.Anchored = true
-    marker.CanCollide = false
-    marker.Parent = workspace
-
-    -- BillboardGui วงกลมลอยด้านบน
-    local billboard = Instance.new("BillboardGui")
-    billboard.Size = UDim2.new(0, 90, 0, 90)
-    billboard.StudsOffset = Vector3.new(0, 3.5, 0)
-    billboard.AlwaysOnTop = true
-    billboard.LightInfluence = 0
-    billboard.Parent = marker
-
-    local circle = Instance.new("Frame")
-    circle.Size = UDim2.new(1, 0, 1, 0)
-    circle.BackgroundColor3 = PURPLE_COLOR
-    circle.BackgroundTransparency = 0.35
-    circle.BorderSizePixel = 0
-    circle.Parent = billboard
-
-    -- ทำให้เป็นวงกลม
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0.5, 0)
-    corner.Parent = circle
-
-    local stroke = Instance.new("UIStroke")
-    stroke.Color = Color3.fromRGB(255, 255, 255)
-    stroke.Thickness = 3.5
-    stroke.Transparency = 0.2
-    stroke.Parent = circle
-
-    SpawnMarker = marker
+local function Notify(title, content, icon)
+    Rayfield:Notify({ Title = title, Content = content, Duration = 1, Image = icon })
 end
 
--- ปุ่ม Set Spawn
+local function GetRoot()
+    local char = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+    return char:WaitForChild("HumanoidRootPart")
+end
+
 espTab:CreateButton({
     Name = "[ 🔴 ]  Setting Spawn   [ - Save Spawn - ]",
     Callback = function()
-        local player = game.Players.LocalPlayer
-        local character = player.Character or player.CharacterAdded:Wait()
-        local root = character:WaitForChild("HumanoidRootPart")
-        
-        SavedSpawnCFrame = root.CFrame
-        
-        -- สร้าง Marker สีม่วง
-        CreateSpawnMarker(SavedSpawnCFrame)
-        
-        Rayfield:Notify({
-            Title =   "[ 🔴 ]  Setting Save Spawn",
-            Content = "[ ✅ ]  Setting Save Spawn Finish!",
-            Duration = 1,
-            Image = "door-closed",
-        })
-    end
+        savedCFrame = GetRoot().CFrame
+        Notify("[ 🔴 ]  Setting Save Spawn", "[ ✅ ]  Setting Save Spawn Finish!", "door-closed")
+    end,
 })
 
--- ปุ่ม TP To Spawn
 espTab:CreateButton({
     Name = "[ 🔵 ]  TP To Spawn    [ - Teleport To Spawn - ]",
     Callback = function()
-        if not SavedSpawnCFrame then
-            
-            return
+        if not savedCFrame then
+            return Notify("[ 🔵 ]  Teleport To Spawn", "[ 🛑 ]  No Saved Spawn", "door-open")
         end
-        
-        local player = game.Players.LocalPlayer
-        local character = player.Character
-        if not character then
-            character = player.CharacterAdded:Wait()
-        end
-        
-        local root = character:WaitForChild("HumanoidRootPart")
-        root.CFrame = SavedSpawnCFrame + Vector3.new(0, 4, 0)
-        
-         Rayfield:Notify({
-            Title =   "[ 🔵 ]  Teleport To Spawn",
-            Content = "[ ✅ ]  Teleport To Spawn Finish",
-            Duration = 1,
-            Image = "door-open",
-        })
-    end
+        GetRoot().CFrame = savedCFrame + Vector3.new(0, 4, 0)
+        Notify("[ 🔵 ]  Teleport To Spawn", "[ ✅ ]  Teleport To Spawn Finish", "door-open")
+    end,
 })
 
--- ปุ่มลบ Marker
 espTab:CreateButton({
-    Name = "[ 🗑️ ]  Remove Spawn Marker  [ - Remove Marker - ]",
+    Name = "[ 🗑️ ]  Remove Spawn   [ - Delete All - ]",
     Callback = function()
-        if SpawnMarker and SpawnMarker.Parent then
-            SpawnMarker:Destroy()
-            SpawnMarker = nil
-            
-            Rayfield:Notify({
-            Title =   "[ 🗑️ ]  Teleport To Spawn",
-            Content = "[ ✅ ]  Teleport To Spawn Finish",
-            Duration = 1,
-            Image = "eraser",
-        })
-        else
-             Rayfield:Notify({
-            Title =   "[ 🗑️ ]  Teleport To Spawn",
-            Content = "[ 🛑 ]  Teleport To Spawn Finish",
-            Duration = 1,
-            Image = "eraser",
-        })
-        end
-    end
+        local had = savedCFrame ~= nil
+        savedCFrame = nil  -- ลบตำแหน่งที่บันทึกไว้
+        Notify("[ 🗑️ ]  Remove Spawn",
+            had and "[ ✅ ]  Spawn Removed" or "[ 🛑 ]  No Saved Spawn", "eraser")
+    end,
 })
 
 local Paragraph = espTab:CreateParagraph({Title = "The Set Spawn And Teleport Is Have A Good For Map", Content = "The Set Spawn And Teleport Is Have A Good For Map Games"})
 
 local Divider = espTab:CreateDivider()
 
-local PurpleTool = {
-    Enabled = false,
-    Current = nil,
-    Highlight = nil,
-    Connections = {},
-}
+local RunService = game:GetService("RunService")
+local LocalPlayer = game:GetService("Players").LocalPlayer
+local PURPLE = Color3.fromRGB(138, 43, 179)  -- สีม่วง
 
--- สีม่วงที่ต้องการ (138, 43, 179)
-local PURPLE_COLOR = Color3.fromRGB(138, 43, 179)
+local purpleOn, rainbowOn = false, false
+local highlight
 
-local function CreateHighlight(tool)
-    if PurpleTool.Highlight then PurpleTool.Highlight:Destroy() end
-    PurpleTool.Highlight = Instance.new("Highlight")
-    PurpleTool.Highlight.FillColor = PURPLE_COLOR
-    PurpleTool.Highlight.OutlineColor = PURPLE_COLOR
-    PurpleTool.Highlight.FillTransparency = 0.3
-    PurpleTool.Highlight.OutlineTransparency = 0
-    PurpleTool.Highlight.Parent = tool
-    PurpleTool.Highlight.Adornee = tool:FindFirstChild("Handle") or tool
-end
+RunService.Heartbeat:Connect(function()
+    local char = LocalPlayer.Character
+    local tool = (purpleOn or rainbowOn) and char and char:FindFirstChildOfClass("Tool")
 
-local function ApplyPurpleColor()
-    if not PurpleTool.Enabled or not PurpleTool.Current or not PurpleTool.Highlight then return end
-    
-    -- ตั้งค่าสี Highlight
-    PurpleTool.Highlight.FillColor = PURPLE_COLOR
-    PurpleTool.Highlight.OutlineColor = PURPLE_COLOR
-    
-    -- เปลี่ยนสีทุก Part ใน Tool (ยกเว้น HumanoidRootPart)
-    for _, part in pairs(PurpleTool.Current:GetDescendants()) do
-        if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
-            part.Color = PURPLE_COLOR
-        end
+    -- ลบ Highlight เมื่อเก็บของ เปลี่ยนของ หรือปิด
+    if highlight and highlight.Parent ~= tool then
+        highlight:Destroy()
+        highlight = nil
     end
-end
+    if not tool then return end
 
-local function OnEquipped(tool)
-    if not PurpleTool.Enabled then return end
-    PurpleTool.Current = tool
-    task.wait(0.1)
-    CreateHighlight(tool)
-    ApplyPurpleColor()  -- ใช้สีม่วงทันที
-end
-
-local function OnUnequipped()
-    if PurpleTool.Highlight then 
-        PurpleTool.Highlight:Destroy() 
-        PurpleTool.Highlight = nil 
-    end
-    PurpleTool.Current = nil
-end
-
-local function SetupTool(char)
-    -- ล้าง connection เก่า
-    for _, c in pairs(PurpleTool.Connections) do c:Disconnect() end
-    PurpleTool.Connections = {}
-
-    local function ConnectTool(tool)
-        table.insert(PurpleTool.Connections, tool.Equipped:Connect(function() OnEquipped(tool) end))
-        table.insert(PurpleTool.Connections, tool.Unequipped:Connect(OnUnequipped))
+    if not highlight then
+        highlight = Instance.new("Highlight")
+        highlight.FillTransparency = 0.3
+        highlight.Adornee = tool
+        highlight.Parent = tool
     end
 
-    -- เชื่อม Tool ที่อยู่ในตัวละครตอนนี้
-    for _, child in pairs(char:GetChildren()) do
-        if child:IsA("Tool") then ConnectTool(child) end
-    end
-    table.insert(PurpleTool.Connections, char.ChildAdded:Connect(function(c)
-        if c:IsA("Tool") then ConnectTool(c) end
-    end))
+    -- ถ้าเปิดทั้งคู่ สีรุ้งมาก่อน
+    local color = rainbowOn and Color3.fromHSV(os.clock() * 0.6 % 1, 1, 1) or PURPLE
+    highlight.FillColor, highlight.OutlineColor = color, color
 
-    -- เชื่อม Tool ใน Backpack
-    local backpack = LocalPlayer:WaitForChild("Backpack")
-    for _, child in pairs(backpack:GetChildren()) do
-        if child:IsA("Tool") then ConnectTool(child) end
-    end
-    table.insert(PurpleTool.Connections, backpack.ChildAdded:Connect(function(c)
-        if c:IsA("Tool") then ConnectTool(c) end
-    end))
-end
-
-local function TogglePurpleTool(state)
-    PurpleTool.Enabled = state
-    if state then
-        Rayfield:Notify({
-           Title =   "[ 🟪 ]  Purple Tools Finish",
-           Content = "[ ✅ ]  Purple Tools On",
-           Duration = 1,
-           Image = "grape",
-         })
-        if LocalPlayer.Character then SetupTool(LocalPlayer.Character) end
-    else
-        Rayfield:Notify({
-           Title =   "[ 🟪 ] Purple Tools Finish",
-           Content = "[ 🛑 ] Purple Tools Off",
-           Duration = 1,
-           Image = "grape",
-         })
-        if PurpleTool.Highlight then 
-            PurpleTool.Highlight:Destroy() 
-            PurpleTool.Highlight = nil 
-        end
-        PurpleTool.Current = nil
-    end
-end
-
--- รองรับการเกิดใหม่
-LocalPlayer.CharacterAdded:Connect(SetupTool)
-if LocalPlayer.Character then SetupTool(LocalPlayer.Character) end
-
--- Toggle ใน UI (เปลี่ยนชื่อให้เข้ากับธีมม่วง)
-espTab:CreateToggle({
-    Name = "[ 🟪 ]  Purple Glowing Tool   [ - Permanent Purple - ]",
-    CurrentValue = false,
-    Callback = function(v) 
-        TogglePurpleTool(v) 
-    end
-})
-
-local RainbowGun = {
-    Enabled = false,
-    Current = nil,
-    Highlight = nil,
-    Hue = 0,
-    Connections = {},
-    Loop = nil
-}
-
-local function CreateHighlight(tool)
-    if RainbowGun.Highlight then RainbowGun.Highlight:Destroy() end
-    RainbowGun.Highlight = Instance.new("Highlight")
-    RainbowGun.Highlight.FillTransparency = 0.3
-    RainbowGun.Highlight.OutlineTransparency = 0
-    RainbowGun.Highlight.Parent = tool
-    RainbowGun.Highlight.Adornee = tool:FindFirstChild("Handle") or tool
-end
-
-local function UpdateRainbowGun()
-    if not RainbowGun.Enabled or not RainbowGun.Current or not RainbowGun.Highlight then return end
-    RainbowGun.Hue = (RainbowGun.Hue + 0.01) % 1
-    local color = Color3.fromHSV(RainbowGun.Hue, 1, 1)
-    RainbowGun.Highlight.FillColor = color
-    RainbowGun.Highlight.OutlineColor = color
-    for _, part in pairs(RainbowGun.Current:GetDescendants()) do
-        if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
-            part.Color = color
-        end
-    end
-end
-
-local function OnEquipped(tool)
-    if not RainbowGun.Enabled then return end
-    RainbowGun.Current = tool
-    task.wait(0.1)
-    CreateHighlight(tool)
-end
-
-local function OnUnequipped()
-    if RainbowGun.Highlight then RainbowGun.Highlight:Destroy() RainbowGun.Highlight = nil end
-    RainbowGun.Current = nil
-end
-
-local function SetupGun(char)
-    for _, c in pairs(RainbowGun.Connections) do c:Disconnect() end
-    RainbowGun.Connections = {}
-
-    local function ConnectTool(tool)
-        table.insert(RainbowGun.Connections, tool.Equipped:Connect(function() OnEquipped(tool) end))
-        table.insert(RainbowGun.Connections, tool.Unequipped:Connect(OnUnequipped))
-    end
-
-    for _, child in pairs(char:GetChildren()) do
-        if child:IsA("Tool") then ConnectTool(child) end
-    end
-    table.insert(RainbowGun.Connections, char.ChildAdded:Connect(function(c)
-        if c:IsA("Tool") then ConnectTool(c) end
-    end))
-
-    local backpack = LocalPlayer:WaitForChild("Backpack")
-    for _, child in pairs(backpack:GetChildren()) do
-        if child:IsA("Tool") then ConnectTool(child) end
-    end
-    table.insert(RainbowGun.Connections, backpack.ChildAdded:Connect(function(c)
-        if c:IsA("Tool") then ConnectTool(c) end
-    end))
-end
-
-local function ToggleRainbowGun(state)
-    RainbowGun.Enabled = state
-    if state then
-        Rayfield:Notify({
-           Title =   "[ 🌈 ]  Rainbow Tools Finish",
-           Content = "[ ✅ ]  Rainbow Tools On",
-           Duration = 1,
-           Image = "rainbow",
-         })
-        if not RainbowGun.Loop then
-            RainbowGun.Loop = RunService.Heartbeat:Connect(UpdateRainbowGun)
-        end
-        if LocalPlayer.Character then SetupGun(LocalPlayer.Character) end
-    else
-        Rayfield:Notify({
-           Title =   "[ 🌈 ]  Rainbow Tools Finish",
-           Content = "[ 🛑 ]  Rainbow Tools Off",
-           Duration = 1,
-           Image = "rainbow",
-         })
-        if RainbowGun.Loop then RainbowGun.Loop:Disconnect() RainbowGun.Loop = nil end
-        if RainbowGun.Highlight then RainbowGun.Highlight:Destroy() RainbowGun.Highlight = nil end
-        RainbowGun.Current = nil
-    end
-end
-
-LocalPlayer.CharacterAdded:Connect(SetupGun)
-if LocalPlayer.Character then SetupGun(LocalPlayer.Character) end
-
-espTab:CreateToggle({
-    Name = "[ 🌈 ]  Rainbow Mountain Tool   [ - Permanent Rainbow - ]",
-    CurrentValue = false,
-    Callback = function(v) ToggleRainbowGun(v) end
-})
-
-Players.PlayerAdded:Connect(function(p)
-    if ESPEnabled and p ~= LocalPlayer then
-        p.CharacterAdded:Connect(function() createESP(p) end)
+    for _, part in tool:GetDescendants() do
+        if part:IsA("BasePart") then part.Color = color end
     end
 end)
 
-Players.PlayerRemoving:Connect(function(p)
-    if ESPObjects[p] then
-        for _, obj in pairs(ESPObjects[p]) do
-            if typeof(obj) == "Instance" and obj.Remove then
-                obj:Remove()
-            end
-        end
-        ESPObjects[p] = nil
-    end
-end)
+local function AddToggle(name, title, icon, set)
+    espTab:CreateToggle({
+        Name = name,
+        CurrentValue = false,
+        Callback = function(v)
+            set(v)
+            Rayfield:Notify({
+                Title = title,
+                Content = (v and "[ ✅ ]  " or "[ 🛑 ]  ") .. (v and "On" or "Off"),
+                Duration = 1,
+                Image = icon,
+            })
+        end,
+    })
+end
 
-RunService.RenderStepped:Connect(updateESP)
+AddToggle("[ 🟪 ]  Purple Glowing Tool   [ - Permanent Purple - ]",
+    "[ 🟪 ]  Purple Tools", "grape", function(v) purpleOn = v end)
+
+AddToggle("[ 🌈 ]  Rainbow Mountain Tool   [ - Permanent Rainbow - ]",
+    "[ 🌈 ]  Rainbow Tools", "rainbow", function(v) rainbowOn = v end)
 
 local Paragraph = espTab:CreateParagraph({Title = "Purple / Rainbow Tool For Cool Style", Content = "Purple / Rainbow Tool Is Good For Style Gun / Sword"})
 
@@ -3488,456 +3177,229 @@ local Paragraph = espTab:CreateParagraph({Title = "Hitbox Player / Friend And Ki
 
 local Divider = espTab:CreateDivider()
 
--- ===== Pixel Radar =====
--- ต้องมี espTab และ Rayfield จากสคริปต์หลักอยู่แล้ว (เหมือนโค้ดเดิม)
 do
     local Players = game:GetService("Players")
-    local RunService = game:GetService("RunService")
-    local UserInputService = game:GetService("UserInputService")
-    local localPlayer = Players.LocalPlayer
+    local UIS = game:GetService("UserInputService")
+    local me = Players.LocalPlayer
 
-    local radarEnabled = false
-    local radarGui = nil
-    local radarInner = nil
-    local radarScan = nil
-    local radarCount = nil
-    local radarRange = nil
-    local radarLed = nil
-    local playerDots = {}
-    local connection = nil
-    local lastCount = -1
-    local radarPos = nil   -- ตำแหน่งที่ลากไปล่าสุด (nil = ตำแหน่งเริ่มต้นมุมขวาบน)
-    local dragConns = {}
+    local size, range, P = 240, 600, 6
+    local enabled, savedPos = false, nil
+    local gui, outer, screen, scan, led, countText, rangeText
+    local dragInput, dragStart, startPos
+    local dots = {}
 
-    local function disconnectDrag()
-        for _, c in ipairs(dragConns) do c:Disconnect() end
-        dragConns = {}
+    local rgb, new2, off = Color3.fromRGB, UDim2.new, UDim2.fromOffset
+    local BLACK, FRAME, LIGHT, DARK = rgb(8, 6, 16), rgb(70, 48, 130), rgb(190, 160, 255), rgb(34, 22, 70)
+    local GOLD, SCAN, TEXT = rgb(255, 205, 70), rgb(110, 255, 170), rgb(150, 255, 200)
+
+    local function stroke(parent, color, thick)
+        local s = Instance.new("UIStroke")
+        s.Color, s.Thickness, s.ApplyStrokeMode = color, thick, Enum.ApplyStrokeMode.Border
+        s.LineJoinMode = Enum.LineJoinMode.Miter
+        s.Parent = parent
     end
 
-    local radarSize = 240
-    local radarRadius = radarSize / 2 - 20
-    local maxDistance = 600
-    local P = 4 -- ขนาด 1 "พิกเซล" (คำนวณใหม่ตามขนาด Radar)
-
-    -- พาเลตสี (ธีมม่วงเรโทร)
-    local C = {
-        black    = Color3.fromRGB(8, 6, 16),
-        frame    = Color3.fromRGB(70, 48, 130),
-        light    = Color3.fromRGB(190, 160, 255),
-        dark     = Color3.fromRGB(34, 22, 70),
-        gold     = Color3.fromRGB(255, 205, 70),
-        goldHi   = Color3.fromRGB(255, 244, 170),
-        screen   = Color3.fromRGB(10, 12, 22),
-        gridDim  = Color3.fromRGB(26, 30, 52),
-        gridMid  = Color3.fromRGB(52, 60, 104),
-        ring     = Color3.fromRGB(70, 56, 140),
-        scan     = Color3.fromRGB(110, 255, 170),
-        text     = Color3.fromRGB(150, 255, 200),
-        dotMid   = Color3.fromRGB(180, 80, 255),
-        dotHigh  = Color3.fromRGB(255, 130, 255),
-        dotLow   = Color3.fromRGB(120, 50, 200),
-    }
-
-    -- ===== ฟังก์ชันช่วย =====
-    local function newFrame(parent, size, pos, color, name)
+    local function box(parent, color, sz, pos, z, border)
         local f = Instance.new("Frame")
-        f.BorderSizePixel = 0
-        f.Size = size
-        f.Position = pos
-        f.BackgroundColor3 = color
-        if name then f.Name = name end
+        f.BorderSizePixel, f.BackgroundColor3 = 0, color
+        f.Size, f.Position, f.ZIndex = sz, pos or off(0, 0), z or 1
+        if border then stroke(f, BLACK, border) end
         f.Parent = parent
         return f
     end
 
-    local function addStroke(inst, color, thickness)
-        local s = Instance.new("UIStroke")
-        s.Color = color
-        s.Thickness = thickness
-        s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-        s.Parent = inst
-        return s
-    end
-
-    local function newLabel(parent, text, textSize, pos, size, color, alignX)
+    local function label(parent, text, textSize, sz, pos, color, align)
         local l = Instance.new("TextLabel")
-        l.BackgroundTransparency = 1
-        l.Font = Enum.Font.Arcade
-        l.Text = text
-        l.TextSize = textSize
-        l.TextColor3 = color
-        l.TextStrokeColor3 = C.black
-        l.TextStrokeTransparency = 0
-        l.TextXAlignment = alignX or Enum.TextXAlignment.Center
-        l.Position = pos
-        l.Size = size
-        l.ZIndex = 20
-        l.Parent = parent
+        l.BackgroundTransparency, l.Font, l.ZIndex = 1, Enum.Font.Arcade, 20
+        l.Text, l.TextSize, l.TextColor3 = text, textSize, color
+        l.TextStrokeColor3, l.TextStrokeTransparency = BLACK, 0
+        l.TextXAlignment = align or Enum.TextXAlignment.Center
+        l.Size, l.Position, l.Parent = sz, pos, parent
         return l
     end
 
-    local function clearDots()
-        for _, dot in pairs(playerDots) do
-            dot:Destroy()
+    local function destroyRadar()
+        if gui then
+            savedPos = outer.Position
+            gui:Destroy()
         end
-        playerDots = {}
+        gui, dragInput, dots = nil, nil, {}
     end
 
-    local function setRangeText()
-        if radarRange then
-            radarRange.Text = tostring(math.floor(maxDistance)) .. "M"
-        end
-    end
-
-    -- ===== ฟังก์ชันสร้าง Radar =====
     local function createRadar()
-        if radarGui then radarGui:Destroy() end
-        disconnectDrag()
-        clearDots()
-        lastCount = -1
+        destroyRadar()
+        P = math.clamp(math.floor(size / 40), 3, 16)
+        local total, line, thick = size + P * 6, math.max(1, P // 3), math.max(2, P // 2)
 
-        P = math.clamp(math.floor(radarSize / 40), 3, 16)
-        local frameT = P * 3
-        local total = radarSize + frameT * 2
-        local lineT = math.max(1, math.floor(P / 3))
-        local strokeT = math.max(2, math.floor(P / 2))
+        gui = Instance.new("ScreenGui")
+        gui.Name, gui.ResetOnSpawn, gui.IgnoreGuiInset, gui.DisplayOrder = "PixelRadar", false, true, 10
+        gui.Parent = me:WaitForChild("PlayerGui")
 
-        radarGui = Instance.new("ScreenGui")
-        radarGui.Name = "PixelRadar"
-        radarGui.ResetOnSpawn = false
-        radarGui.IgnoreGuiInset = true
-        radarGui.DisplayOrder = 10
-        radarGui.Parent = localPlayer:WaitForChild("PlayerGui")
+        outer = box(gui, FRAME, off(total, total), savedPos or new2(1, -total - 20, 0, 20 + P * 5), 1, thick)
 
-        -- กรอบรูปหลัก (มุมขวาบน)
-        local outer = newFrame(radarGui,
-            UDim2.new(0, total, 0, total),
-            radarPos or UDim2.new(1, -total - 20, 0, 20 + P * 5),
-            C.frame, "Frame")
-        addStroke(outer, C.black, strokeT)
+        -- ขอบนูน
+        box(outer, LIGHT, new2(1, 0, 0, P))
+        box(outer, LIGHT, new2(0, P, 1, 0))
+        box(outer, DARK, new2(1, 0, 0, P), new2(0, 0, 1, -P))
+        box(outer, DARK, new2(0, P, 1, 0), new2(1, -P, 0, 0))
 
-        -- ขอบนูน (บน/ซ้าย สว่าง, ล่าง/ขวา มืด)
-        newFrame(outer, UDim2.new(1, 0, 0, P), UDim2.new(0, 0, 0, 0), C.light)
-        newFrame(outer, UDim2.new(0, P, 1, 0), UDim2.new(0, 0, 0, 0), C.light)
-        newFrame(outer, UDim2.new(1, 0, 0, P), UDim2.new(0, 0, 1, -P), C.dark)
-        newFrame(outer, UDim2.new(0, P, 1, 0), UDim2.new(1, -P, 0, 0), C.dark)
-
-        -- หมุดทองที่มุมทั้ง 4
-        local stud = P * 3
-        local studPos = {
-            UDim2.new(0, 0, 0, 0),
-            UDim2.new(1, -stud, 0, 0),
-            UDim2.new(0, 0, 1, -stud),
-            UDim2.new(1, -stud, 1, -stud),
-        }
-        for _, pos in ipairs(studPos) do
-            local s = newFrame(outer, UDim2.new(0, stud, 0, stud), pos, C.gold)
-            s.ZIndex = 5
-            addStroke(s, C.black, 1)
-            local hi = newFrame(s, UDim2.new(0, P, 0, P), UDim2.new(0, P / 2, 0, P / 2), C.goldHi)
-            hi.ZIndex = 6
+        -- หมุดทองที่มุม
+        for x = 0, 1 do
+            for y = 0, 1 do
+                local s = box(outer, GOLD, off(P * 3, P * 3), new2(x, -x * P * 3, y, -y * P * 3), 5, 1)
+                box(s, rgb(255, 244, 170), off(P, P), off(P / 2, P / 2), 6)
+            end
         end
 
         -- หมุดเล็กกลางขอบ
-        local rivet = P * 2
-        local rivetPos = {
-            UDim2.new(0.5, -rivet / 2, 0, P / 2),
-            UDim2.new(0.5, -rivet / 2, 1, -rivet - P / 2),
-            UDim2.new(0, P / 2, 0.5, -rivet / 2),
-            UDim2.new(1, -rivet - P / 2, 0.5, -rivet / 2),
-        }
-        for _, pos in ipairs(rivetPos) do
-            local r = newFrame(outer, UDim2.new(0, rivet, 0, rivet), pos, C.dark)
-            r.ZIndex = 4
-            addStroke(r, C.black, 1)
-            newFrame(r, UDim2.new(0, P / 2 + 1, 0, P / 2 + 1), UDim2.new(0, 1, 0, 1), C.light).ZIndex = 5
+        local r = P * 2
+        for _, pos in {
+            new2(0.5, -r / 2, 0, P / 2), new2(0.5, -r / 2, 1, -r - P / 2),
+            new2(0, P / 2, 0.5, -r / 2), new2(1, -r - P / 2, 0.5, -r / 2),
+        } do
+            local rivet = box(outer, DARK, off(r, r), pos, 4, 1)
+            box(rivet, LIGHT, off(P / 2 + 1, P / 2 + 1), off(1, 1), 5)
         end
 
-        -- แท็บชื่อด้านบน
-        local tabW, tabH = P * 18, P * 5
-        local tab = newFrame(outer,
-            UDim2.new(0, tabW, 0, tabH),
-            UDim2.new(0.5, -tabW / 2, 0, -tabH + P),
-            C.frame, "Title")
-        addStroke(tab, C.black, strokeT)
-        newFrame(tab, UDim2.new(1, 0, 0, P), UDim2.new(0, 0, 0, 0), C.light)
-        newFrame(tab, UDim2.new(1, 0, 0, P), UDim2.new(0, 0, 1, -P), C.dark).ZIndex = 1
-        newLabel(tab, "RADAR", math.clamp(P * 3, 12, 40),
-            UDim2.new(0, P * 4, 0, 0), UDim2.new(1, -P * 4, 1, 0), Color3.new(1, 1, 1))
-        radarLed = newFrame(tab, UDim2.new(0, P * 2, 0, P * 2), UDim2.new(0, P * 1.5, 0.5, -P), C.scan)
-        radarLed.ZIndex = 20
-        addStroke(radarLed, C.black, 1)
+        -- แท็บชื่อ
+        local tab = box(outer, FRAME, off(P * 18, P * 5), new2(0.5, -P * 9, 0, -P * 4), 1, thick)
+        box(tab, LIGHT, new2(1, 0, 0, P))
+        box(tab, DARK, new2(1, 0, 0, P), new2(0, 0, 1, -P))
+        label(tab, "RADAR", math.clamp(P * 3, 12, 40), new2(1, -P * 4, 1, 0), off(P * 4, 0), Color3.new(1, 1, 1))
+        led = box(tab, SCAN, off(P * 2, P * 2), new2(0, P * 1.5, 0.5, -P), 20, 1)
 
-        -- ชั้นโปร่งใสสำหรับลากเลื่อน Radar (ลากอิสระ ไม่จำกัดขอบจอ ทั้งเมาส์และทัช)
+        -- ชั้นสำหรับลาก
         local handle = Instance.new("TextButton")
-        handle.Name = "DragHandle"
-        handle.Text = ""
-        handle.AutoButtonColor = false
-        handle.Active = true
-        handle.BackgroundTransparency = 1
-        handle.BorderSizePixel = 0
-        handle.Size = UDim2.new(1, 0, 1, 0)
-        handle.ZIndex = 30
-        handle.Parent = outer
-
-        local dragging = false
-        local dragInput = nil
-        local dragStart, startPos
-
+        handle.Text, handle.BackgroundTransparency, handle.ZIndex = "", 1, 30
+        handle.Size, handle.Parent = new2(1, 0, 1, 0), outer
         handle.InputBegan:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1
-                or input.UserInputType == Enum.UserInputType.Touch then
-                dragging = true
-                dragInput = input
-                dragStart = input.Position
-                startPos = outer.Position
+            local t = input.UserInputType
+            if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
+                dragInput, dragStart, startPos = input, input.Position, outer.Position
             end
         end)
 
-        -- ปล่อยเมาส์/นิ้ว = หยุดลาก (ดักที่ UserInputService เพื่อไม่ให้ค้างแม้เมาส์หลุดออกนอก Radar)
-        table.insert(dragConns, UserInputService.InputEnded:Connect(function(input)
-            if dragging and (input == dragInput
-                or input.UserInputType == Enum.UserInputType.MouseButton1) then
-                dragging = false
-                dragInput = nil
-                radarPos = outer.Position
-            end
-        end))
-
-        -- ลากเลื่อนอิสระ (ไม่มี clamp)
-        table.insert(dragConns, UserInputService.InputChanged:Connect(function(input)
-            if not dragging then return end
-            if input.UserInputType == Enum.UserInputType.MouseMovement
-                or input.UserInputType == Enum.UserInputType.Touch then
-                local d = input.Position - dragStart
-                outer.Position = UDim2.new(
-                    startPos.X.Scale, startPos.X.Offset + d.X,
-                    startPos.Y.Scale, startPos.Y.Offset + d.Y
-                )
-            end
-        end))
-
-        -- จอ Radar
-        radarInner = newFrame(outer,
-            UDim2.new(0, radarSize, 0, radarSize),
-            UDim2.new(0, frameT, 0, frameT),
-            C.screen, "Screen")
-        radarInner.ClipsDescendants = true
-        addStroke(radarInner, C.black, strokeT)
-
-        -- เส้นกริด
+        -- จอ กริด และวงระยะ
+        screen = box(outer, rgb(10, 12, 22), off(size, size), off(P * 3, P * 3), 1, thick)
+        screen.ClipsDescendants = true
         for i = 1, 3 do
-            local col = (i == 2) and C.gridMid or C.gridDim
-            newFrame(radarInner, UDim2.new(0, lineT, 1, 0),
-                UDim2.new(i / 4, -math.floor(lineT / 2), 0, 0), col)
-            newFrame(radarInner, UDim2.new(1, 0, 0, lineT),
-                UDim2.new(0, 0, i / 4, -math.floor(lineT / 2)), col)
+            local color = i == 2 and rgb(52, 60, 104) or rgb(26, 30, 52)
+            box(screen, color, new2(0, line, 1, 0), new2(i / 4, -(line // 2), 0, 0))
+            box(screen, color, new2(1, 0, 0, line), new2(0, 0, i / 4, -(line // 2)))
+        end
+        for _, s in { 0.5, 0.25 } do
+            local ring = box(screen, BLACK, UDim2.fromScale(s, s), UDim2.fromScale(0.5, 0.5))
+            ring.AnchorPoint, ring.BackgroundTransparency = Vector2.new(0.5, 0.5), 1
+            stroke(ring, rgb(70, 56, 140), line)
         end
 
-        -- วงระยะ (สี่เหลี่ยมสไตล์พิกเซล)
-        for _, scale in ipairs({0.5, 0.25}) do
-            local ring = Instance.new("Frame")
-            ring.AnchorPoint = Vector2.new(0.5, 0.5)
-            ring.Position = UDim2.new(0.5, 0, 0.5, 0)
-            ring.Size = UDim2.fromScale(scale, scale)
-            ring.BackgroundTransparency = 1
-            ring.BorderSizePixel = 0
-            ring.Parent = radarInner
-            local st = addStroke(ring, C.ring, lineT)
-            st.LineJoinMode = Enum.LineJoinMode.Miter
-        end
-
-        -- ลูกศรบอกทิศด้านหน้า (สามเหลี่ยมพิกเซล)
+        -- ลูกศรด้านหน้า เส้นสแกน ตัวเรา
         for row = 0, 2 do
             local w = P * (1 + row * 2)
-            local tri = newFrame(radarInner, UDim2.new(0, w, 0, P),
-                UDim2.new(0.5, -w / 2, 0, P + row * P), C.gold)
-            tri.ZIndex = 8
+            box(screen, GOLD, off(w, P), new2(0.5, -w / 2, 0, P + row * P), 8)
         end
+        scan = box(screen, SCAN, new2(1, 0, 0, line * 2), nil, 3)
+        scan.BackgroundTransparency = 0.8
+        box(screen, Color3.new(1, 1, 1), off(P * 2, P * 2), new2(0.5, -P, 0.5, -P), 12, 1)
 
-        -- เส้นสแกน
-        radarScan = newFrame(radarInner, UDim2.new(1, 0, 0, lineT * 2), UDim2.new(0, 0, 0, 0), C.scan, "Scan")
-        radarScan.BackgroundTransparency = 0.8
-        radarScan.ZIndex = 3
-
-        -- ตัวเรา (ตรงกลาง)
-        local center = newFrame(radarInner, UDim2.new(0, P * 2, 0, P * 2),
-            UDim2.new(0.5, -P, 0.5, -P), Color3.new(1, 1, 1), "Me")
-        center.ZIndex = 12
-        addStroke(center, C.black, 1)
-
-        -- ข้อความมุมจอ
-        local txtSize = math.clamp(P * 3, 10, 36)
-        radarCount = newLabel(radarInner, "x0", txtSize,
-            UDim2.new(0, P, 1, -txtSize - P / 2), UDim2.new(0.5, 0, 0, txtSize),
-            C.text, Enum.TextXAlignment.Left)
-        radarRange = newLabel(radarInner, "", txtSize,
-            UDim2.new(0.5, -P, 1, -txtSize - P / 2), UDim2.new(0.5, 0, 0, txtSize),
-            C.text, Enum.TextXAlignment.Right)
-        setRangeText()
+        local ts = math.clamp(P * 3, 10, 36)
+        countText = label(screen, "x0", ts, new2(0.5, 0, 0, ts), new2(0, P, 1, -ts - P / 2),
+            TEXT, Enum.TextXAlignment.Left)
+        rangeText = label(screen, range .. "M", ts, new2(0.5, 0, 0, ts), new2(0.5, -P, 1, -ts - P / 2),
+            TEXT, Enum.TextXAlignment.Right)
     end
 
-    -- ===== ฟังก์ชันอัพเดท Radar =====
-    local function getDot(plr)
-        local dot = playerDots[plr]
-        if dot and dot.Parent then return dot end
-        dot = Instance.new("Frame")
-        local size = math.max(6, P * 2)
-        dot.Size = UDim2.new(0, size, 0, size)
-        dot.AnchorPoint = Vector2.new(0.5, 0.5)
-        dot.BackgroundColor3 = C.dotMid
-        dot.BorderSizePixel = 0
-        dot.ZIndex = 10
-        addStroke(dot, C.black, 1)
-        dot.Parent = radarInner
-        playerDots[plr] = dot
-        return dot
-    end
-
-    local function updateRadar()
-        if not radarEnabled or not radarInner then return end
-
-        local now = os.clock()
-
-        -- เส้นสแกน + ไฟกะพริบ
-        if radarScan then
-            radarScan.Position = UDim2.new(0, 0, (now * 0.4) % 1, 0)
+    UIS.InputChanged:Connect(function(input)
+        local t = input.UserInputType
+        if dragInput and (t == Enum.UserInputType.MouseMovement or input == dragInput) then
+            local d = input.Position - dragStart
+            outer.Position = startPos + off(d.X, d.Y)
         end
-        if radarLed then
-            radarLed.BackgroundColor3 = (math.floor(now * 2) % 2 == 0) and C.scan or C.dark
-        end
-
-        local char = localPlayer.Character
-        local localRoot = char and char:FindFirstChild("HumanoidRootPart")
-        if not localRoot then return end
-
-        -- หมุน Radar ตามทิศที่กล้องหันไป (ด้านบนจอ = ด้านหน้า)
-        local cam = workspace.CurrentCamera
-        local look = cam and cam.CFrame.LookVector or Vector3.new(0, 0, -1)
-        local flat = Vector3.new(look.X, 0, look.Z)
-        local basis = CFrame.identity
-        if flat.Magnitude > 0.001 then
-            basis = CFrame.lookAt(Vector3.zero, flat)
-        end
-
-        local half = radarSize / 2 - P * 2
-        local snap = math.max(1, math.floor(P / 2))
-        local blink = (math.floor(now * 4) % 2 == 0) and 0 or 0.25
-        local seen = {}
-        local count = 0
-
-        for _, plr in ipairs(Players:GetPlayers()) do
-            if plr ~= localPlayer then
-                local pchar = plr.Character
-                local proot = pchar and pchar:FindFirstChild("HumanoidRootPart")
-                if proot then
-                    local rel = proot.Position - localRoot.Position
-                    if rel.Magnitude <= maxDistance then
-                        local o = basis:VectorToObjectSpace(rel)
-                        local x = o.X / maxDistance * half
-                        local y = o.Z / maxDistance * half
-                        -- ล็อกตำแหน่งเป็นช่องพิกเซล
-                        x = math.floor(x / snap + 0.5) * snap
-                        y = math.floor(y / snap + 0.5) * snap
-
-                        local dot = getDot(plr)
-                        dot.Position = UDim2.new(0.5, x, 0.5, y)
-                        dot.BackgroundTransparency = blink
-                        if rel.Y > 12 then
-                            dot.BackgroundColor3 = C.dotHigh
-                        elseif rel.Y < -12 then
-                            dot.BackgroundColor3 = C.dotLow
-                        else
-                            dot.BackgroundColor3 = C.dotMid
-                        end
-                        dot.Visible = true
-                        seen[plr] = true
-                        count = count + 1
-                    end
-                end
-            end
-        end
-
-        for plr, dot in pairs(playerDots) do
-            if not seen[plr] then dot.Visible = false end
-        end
-
-        if radarCount and count ~= lastCount then
-            lastCount = count
-            radarCount.Text = "x" .. count
-        end
-    end
-
-    Players.PlayerRemoving:Connect(function(plr)
-        local dot = playerDots[plr]
-        if dot then
-            dot:Destroy()
-            playerDots[plr] = nil
+    end)
+    UIS.InputEnded:Connect(function(input)
+        if input == dragInput or input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragInput = nil
         end
     end)
 
-    -- Toggle
-    local Toggle = espTab:CreateToggle({
+    game:GetService("RunService").RenderStepped:Connect(function()
+        if not (enabled and gui) then return end
+        local now = os.clock()
+        scan.Position = UDim2.fromScale(0, now * 0.4 % 1)
+        led.BackgroundColor3 = math.floor(now * 2) % 2 == 0 and SCAN or DARK
+
+        local root = me.Character and me.Character:FindFirstChild("HumanoidRootPart")
+        if not root then return end
+
+        local look = workspace.CurrentCamera.CFrame.LookVector
+        local flat = Vector3.new(look.X, 0, look.Z)
+        local basis = flat.Magnitude > 0.001 and CFrame.lookAt(Vector3.zero, flat) or CFrame.identity
+        local half, snap, count = size / 2 - P * 2, math.max(1, P // 2), 0
+        local function pixel(v) return math.floor(v / range * half / snap + 0.5) * snap end
+
+        for _, plr in Players:GetPlayers() do
+            local other = plr ~= me and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+            local rel = other and other.Position - root.Position
+            local dot = dots[plr]
+            if rel and rel.Magnitude <= range then
+                if not dot then
+                    local s = math.max(6, P * 2)
+                    dot = box(screen, BLACK, off(s, s), nil, 10, 1)
+                    dot.AnchorPoint = Vector2.new(0.5, 0.5)
+                    dots[plr] = dot
+                end
+                local o = basis:VectorToObjectSpace(rel)
+                dot.Position = new2(0.5, pixel(o.X), 0.5, pixel(o.Z))
+                dot.BackgroundTransparency = math.floor(now * 4) % 2 == 0 and 0 or 0.25
+                dot.BackgroundColor3 = rel.Y > 12 and rgb(255, 130, 255)
+                    or rel.Y < -12 and rgb(120, 50, 200) or rgb(180, 80, 255)
+                dot.Visible = true
+                count += 1
+            elseif dot then
+                dot.Visible = false
+            end
+        end
+        countText.Text = "x" .. count
+    end)
+
+    Players.PlayerRemoving:Connect(function(plr)
+        if dots[plr] then dots[plr]:Destroy() end
+        dots[plr] = nil
+    end)
+
+    espTab:CreateToggle({
         Name = "[ 🎥 ]  Circular Player Radar   [ - Radar - ]",
         CurrentValue = false,
         Flag = "RadarToggle",
-        Callback = function(Value)
-            radarEnabled = Value
-
+        Callback = function(v)
+            enabled = v
             Rayfield:Notify({
-                Title = Value and   "[ 🎥 ]  Circular Radar ON" or "[ 🎥 ]  Circular Radar OFF",
-                Content = Value and "[ ✅ ]  Click Player Radar ON" or "[ 🛑 ]  Click Player Flying OFF",
+                Title = "[ 🎥 ]  Circular Radar " .. (v and "ON" or "OFF"),
+                Content = (v and "[ ✅ ]" or "[ 🛑 ]") .. "  Click Player Radar " .. (v and "ON" or "OFF"),
                 Duration = 1,
-                Image = "radar"
+                Image = "radar",
             })
-
-            if connection then
-                connection:Disconnect()
-                connection = nil
-            end
-
-            if Value then
-                createRadar()
-                connection = RunService.RenderStepped:Connect(updateRadar)
-            else
-                if radarGui then
-                    radarGui:Destroy()
-                    radarGui = nil
-                end
-                radarInner, radarScan, radarCount, radarRange, radarLed = nil, nil, nil, nil, nil
-                disconnectDrag()
-                clearDots()
-            end
+            if v then createRadar() else destroyRadar() end
         end,
     })
 
-    -- Slider ปรับแต่ง
     espTab:CreateSlider({
         Name = "[ 📏 ]  Slider Player Radar",
-        Range = {50, 5000},
-        Increment = 10,
-        Suffix = " Distance Player Radar",
-        CurrentValue = maxDistance,
-        Flag = "RadarDistance",
-        Callback = function(Value)
-            maxDistance = Value
-            setRangeText()
+        Range = { 50, 5000 }, Increment = 10, CurrentValue = range,
+        Suffix = " Distance Player Radar", Flag = "RadarDistance",
+        Callback = function(v)
+            range = v
+            if gui then rangeText.Text = v .. "M" end
         end,
     })
 
     espTab:CreateSlider({
         Name = "[ 📏 ]  Slider Size Radar",
-        Range = {180, 5000},
-        Increment = 10,
-        Suffix = " Size Player Radar",
-        CurrentValue = radarSize,
-        Flag = "RadarSize",
-        Callback = function(Value)
-            radarSize = Value
-            radarRadius = radarSize / 2 - 20
-            if radarEnabled then
-                createRadar() -- สร้างใหม่เพื่อให้กรอบพิกเซลสเกลตามขนาด
-            end
+        Range = { 180, 5000 }, Increment = 10, CurrentValue = size,
+        Suffix = " Size Player Radar", Flag = "RadarSize",
+        Callback = function(v)
+            size = v
+            if enabled then createRadar() end
         end,
     })
 end
@@ -3947,167 +3409,60 @@ local Paragraph = espTab:CreateParagraph({Title = "The Circular Radar Player Is 
 local Divider = espTab:CreateDivider()
 
 local Players = game:GetService("Players")
-local LocalPlayer = Players.LocalPlayer
+local COLOR = Color3.fromRGB(138, 43, 179)  -- สีม่วง
+local session = 0
 
-local EspEnabled = false
-local ESPColor = Color3.fromRGB(138, 43, 179)  -- สีม่วง
+local function Update(player, char)
+    local hum = char:FindFirstChildOfClass("Humanoid")
+    local head = char:FindFirstChild("Head")
+    if not (hum and head) then return end
 
-local PlayerESP = {}  
-
-local function UpdatePlayerESP(player)
-    if not EspEnabled then return end
-    if not player.Character then return end
-
-    local character = player.Character
-    local humanoid = character:FindFirstChildOfClass("Humanoid")
-    local head = character:FindFirstChild("Head")
-    if not humanoid or not head then return end
-
-    local equippedTool = character:FindFirstChildOfClass("Tool")
-    local toolName = equippedTool and equippedTool.Name or " ( ❌ )  Not Found  ( ❌ ) "
-
-    local hp = math.floor(humanoid.Health)
-    local maxHp = math.floor(humanoid.MaxHealth)
-
-    local espData = PlayerESP[player]
-    if not espData then
-        espData = {}
-        PlayerESP[player] = espData
+    if not char:FindFirstChild("ESP_HL") then
+        local hl = Instance.new("Highlight")
+        hl.Name = "ESP_HL"
+        hl.Adornee = char
+        hl.FillColor, hl.OutlineColor = COLOR, COLOR
+        hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+        hl.Parent = char
     end
 
-    -- Highlight
-    if not espData.Highlight then
-        espData.Highlight = Instance.new("Highlight")
-        espData.Highlight.Adornee = character
-        espData.Highlight.FillColor = ESPColor
-        espData.Highlight.OutlineColor = ESPColor
-        espData.Highlight.FillTransparency = 0.5
-        espData.Highlight.OutlineTransparency = 0
-        espData.Highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-        espData.Highlight.Parent = character
+    local gui = head:FindFirstChild("ESP_GUI")
+    if not gui then
+        gui = Instance.new("BillboardGui")
+        gui.Name = "ESP_GUI"
+        gui.Size = UDim2.fromOffset(250, 120)
+        gui.StudsOffset = Vector3.new(0, 3, 0)
+        gui.AlwaysOnTop = true
+
+        local label = Instance.new("TextLabel")
+        label.Name = "Info"
+        label.Size = UDim2.fromScale(1, 1)
+        label.BackgroundTransparency = 1
+        label.TextColor3 = COLOR
+        label.TextStrokeTransparency = 0.3
+        label.Font = Enum.Font.GothamBold
+        label.TextSize = 18
+        label.Parent = gui
+        gui.Parent = head
     end
 
-    -- BillboardGui
-    if not espData.NameGui then
-        espData.NameGui = Instance.new("BillboardGui")
-        espData.NameGui.Adornee = head
-        espData.NameGui.Size = UDim2.new(0, 250, 0, 120)
-        espData.NameGui.StudsOffset = Vector3.new(0, 3, 0)
-        espData.NameGui.AlwaysOnTop = true
-        espData.NameGui.Parent = head
-
-        local text = Instance.new("TextLabel")
-        text.Name = "InfoText"
-        text.BackgroundTransparency = 1
-        text.Size = UDim2.new(1, 0, 1, 0)
-        text.TextColor3 = ESPColor
-        text.TextStrokeTransparency = 0.3
-        text.TextStrokeColor3 = Color3.new(0, 0, 0)
-        text.Font = Enum.Font.GothamBold
-        text.TextSize = 18
-        text.TextYAlignment = Enum.TextYAlignment.Center
-        text.Parent = espData.NameGui
-    end
-
-    if espData.NameGui:FindFirstChild("InfoText") then
-        espData.NameGui.InfoText.Text = 
-            player.DisplayName .. "\n" ..
-            "( " .. player.Name .. " )\n" ..
-            "Items: " .. toolName .. "\n" ..
-            "( HP: " .. hp .. "/" .. maxHp .. " )"
-    end
+    local tool = char:FindFirstChildOfClass("Tool")
+    gui.Info.Text = string.format("%s\n( %s )\nItems: %s\n( HP: %s/%s )",
+        player.DisplayName, player.Name,
+        tool and tool.Name or "( ❌ ) Not Found ( ❌ )",
+        math.floor(hum.Health), math.floor(hum.MaxHealth))
 end
 
--- ล้าง ESP
-local function ClearPlayerESP(player)
-    local espData = PlayerESP[player]
-    if espData then
-        if espData.Highlight then espData.Highlight:Destroy() end
-        if espData.NameGui then espData.NameGui:Destroy() end
-        if espData.HealthConn then espData.HealthConn:Disconnect() end
-        if espData.ToolConnAdded then espData.ToolConnAdded:Disconnect() end
-        if espData.ToolConnRemoved then espData.ToolConnRemoved:Disconnect() end
-        PlayerESP[player] = nil
-    end
-end
-
--- เมื่อตัวละครโหลด
-local function OnCharacterAdded(player, character)
-    if not EspEnabled then return end
-    
---    task.wait(0.1)  -- รอตัวละครโหลดเสร็จ
-    UpdatePlayerESP(player)
-
-    local humanoid = character:FindFirstChildOfClass("Humanoid")
-    if humanoid then
-        local espData = PlayerESP[player] or {}
-        espData.HealthConn = humanoid.HealthChanged:Connect(function()
-            UpdatePlayerESP(player)
-        end)
-        PlayerESP[player] = espData
-    end
-
-    -- Tool Update
-    local espData = PlayerESP[player] or {}
-    espData.ToolConnAdded = character.ChildAdded:Connect(function(child)
-        if child:IsA("Tool") then 
---            task.wait(0.05)
-            UpdatePlayerESP(player) 
+local function Clear()
+    for _, player in Players:GetPlayers() do
+        local char = player.Character
+        if char then
+            local hl = char:FindFirstChild("ESP_HL")
+            local head = char:FindFirstChild("Head")
+            local gui = head and head:FindFirstChild("ESP_GUI")
+            if hl then hl:Destroy() end
+            if gui then gui:Destroy() end
         end
-    end)
-    espData.ToolConnRemoved = character.ChildRemoved:Connect(function(child)
-        if child:IsA("Tool") then 
---            task.wait(0.05)
-            UpdatePlayerESP(player) 
-        end
-    end)
-    PlayerESP[player] = espData
-end
-
--- เปิด ESP (รวมตัวเอง)
-local function EnableESP()
-    for _, player in pairs(Players:GetPlayers()) do
-        ClearPlayerESP(player)  -- ล้างของเก่าก่อน
-
-        if player.Character then
-            OnCharacterAdded(player, player.Character)
-        end
-
-        -- เชื่อมต่อการเกิดใหม่
-        player.CharacterAdded:Connect(function(char)
-            OnCharacterAdded(player, char)
-        end)
-
-        -- ล้างเมื่อตัวละครหาย
-        player.CharacterRemoving:Connect(function()
-            ClearPlayerESP(player)
-        end)
-    end
-
-    -- เมื่อมีผู้เล่นใหม่เข้ามา
-    Players.PlayerAdded:Connect(function(player)
-        if not EspEnabled then return end
-
-        ClearPlayerESP(player)
-
-        if player.Character then
-            OnCharacterAdded(player, player.Character)
-        end
-
-        player.CharacterAdded:Connect(function(char)
-            OnCharacterAdded(player, char)
-        end)
-
-        player.CharacterRemoving:Connect(function()
-            ClearPlayerESP(player)
-        end)
-    end)
-end
-
--- ปิด ESP
-local function DisableESP()
-    for _, player in pairs(Players:GetPlayers()) do
-        ClearPlayerESP(player)
     end
 end
 
@@ -4115,20 +3470,26 @@ espTab:CreateToggle({
     Name = "[ 💡 ]  ESP Character Player   [ - 138, 43, 179 - ]    [ - All - ]",
     CurrentValue = false,
     Callback = function(Value)
-        EspEnabled = Value
+        session += 1
+        local id = session
 
         Rayfield:Notify({
-            Title = Value and   "[ 💡 ]  ESP Character ON" or "[ 💡 ]  ESP Character OFF",
+            Title = "[ 💡 ]  ESP Character " .. (Value and "ON" or "OFF"),
             Content = Value and "[ ✅ ]  Click ESP Player ON" or "[ 🛑 ]  Click ESP Player OFF",
             Duration = 1,
             Image = "flashlight"
         })
 
-        if Value then
-            EnableESP()
-        else
-            DisableESP()
-        end
+        if not Value then return Clear() end
+
+        task.spawn(function()
+            while session == id do
+                for _, player in Players:GetPlayers() do
+                    if player.Character then Update(player, player.Character) end
+                end
+                task.wait(0.2)
+            end
+        end)
     end,
 })
 
