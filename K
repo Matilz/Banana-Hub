@@ -1594,9 +1594,9 @@ local Toggle = PTab:CreateToggle({
    end,
 })
 
-local Paragraph = PTab:CreateParagraph({Title = "Sitting For Playing Any Status Map", Content = "Sitting For Playing Any Status Mapping"})
+PTab:CreateParagraph({Title = "Sitting For Playing Any Status Map", Content = "Sitting For Playing Any Status Mapping"})
 
-local Divider = PTab:CreateDivider()
+PTab:CreateDivider()
 
 local noclipEnabled = false
 local char = player.Character
