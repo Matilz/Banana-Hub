@@ -2813,7 +2813,7 @@ local Paragraph = AvatarTab:CreateParagraph({Title = "Enable Fire Head Avatar An
 local Divider = AvatarTab:CreateDivider()
 
 --// === ESP TAB (Local ESP - Rainbow Edition) ===
-local espTab = Window:CreateTab("||   - Solution", "flask-conical")
+local espTab = Window:CreateTab("||   - Solution Scientist", "flask-conical")
 local Divider = espTab:CreateDivider()
 
 local Players = game:GetService("Players")
