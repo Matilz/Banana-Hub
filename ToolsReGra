@@ -8,7 +8,7 @@ local NormalGravity = 196.2
 
 local tool = Instance.new("Tool")
 tool.Name = "☄️ -  🚲"
-tool.ToolTip = "[ ☄️ -  🚲 ] Gravity 75 & Recoil Speed Boost"
+tool.ToolTip = "[ ☄️ -  🚲 ] Gravity 55 & Recoil Speed Boost"
 tool.RequiresHandle = true
 
 -- Handle ลูกอม/ลูกบอลสีม่วง
