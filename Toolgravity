@@ -48,7 +48,7 @@ tool.Equipped:Connect(function()
     particles.Rate = 50
     light.Brightness = 2
     
-    workspace.Gravity = 75
+    workspace.Gravity = 55
 
     -- เสียงตอนถือไอเทม
     local character = player.Character
