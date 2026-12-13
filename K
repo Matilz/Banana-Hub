@@ -1715,7 +1715,7 @@ local Divider = BTab:CreateDivider()
 local Label = BTab:CreateLabel(" [ - This Item Gravity Tools Is Bypass On In Mapping - ]", "bike", Color3.fromRGB(138, 43, 179) , false)
 
 local Button = BTab:CreateButton({
-   Name = "[ ☄️ ]   Gravity Tools   [  -  Gravity  75  -  ]",
+   Name = "[ ☄️ ]   Gravity Tools   [  -  Gravity  55  -  ]",
    Callback = function()
 
        Rayfield:Notify({
@@ -1753,7 +1753,7 @@ local Divider = BTab:CreateDivider()
 local Label = BTab:CreateLabel(" [ - This Item  2 - Tools Is Bypass On In Mapping - ]", "bike", Color3.fromRGB(138, 43, 179) , false)
 
 local Button = BTab:CreateButton({
-   Name = "[ ☄️ - 🚲 ]   2 - Tools   [  -  Recoil  30 - Gravity 75  -  ]",
+   Name = "[ ☄️ - 🚲 ]   2 - Tools   [  -  Recoil  30 - Gravity 55  -  ]",
    Callback = function()
 
        Rayfield:Notify({
