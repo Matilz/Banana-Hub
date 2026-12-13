@@ -3,7 +3,7 @@ local Backpack = Player:WaitForChild("Backpack")
 
 local NormalWalkSpeed = 17      -- ความเร็วปกติ
 local BoostWalkSpeed = 30       -- ความเร็วตอนถือ
-local LowGravity = 75          -- แรงโน้มถ่วงตอนถือ
+local LowGravity = 55          -- แรงโน้มถ่วงตอนถือ
 local NormalGravity = 196.2
 
 local tool = Instance.new("Tool")
