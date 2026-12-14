@@ -2024,27 +2024,43 @@ local Divider = friendTab:CreateDivider()
 
 local TweenService = game:GetService("TweenService")
 
-local SPEED = 150 -- studs ต่อวินาที (ปรับได้)
+local SPEED = 150 -- studs ต่อวินาที (ยิ่งน้อยยิ่งนุ่ม)
+local PURPLE = Color3.fromRGB(138, 43, 179)
+local flying = false
 
 friendTab:CreateButton({
 	Name = "[ 📌 ]  Teleport To Player - Friend",
 	Callback = function()
+		if flying then return end -- กันกดซ้ำตอนกำลังบิน
+
 		local targetPlayer = getPlayerFromSelection(friendDropdown.CurrentOption[1])
 		local char = player.Character or player.CharacterAdded:Wait()
 		local hrp = char:WaitForChild("HumanoidRootPart", 5)
 		local targetHRP = targetPlayer and targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart")
 		if not (hrp and targetHRP) then return end
 
+		flying = true
 		savedCFrame = hrp.CFrame
 
+		-- ตัวเป็นสีม่วง
+		local highlight = Instance.new("Highlight")
+		highlight.FillColor = PURPLE
+		highlight.OutlineColor = PURPLE
+		highlight.FillTransparency = 0.3
+		highlight.Parent = char
+
 		local goal = targetHRP.CFrame + Vector3.new(0, 3, 0)
-		local time = (goal.Position - hrp.Position).Magnitude / SPEED
-		local tween = TweenService:Create(hrp, TweenInfo.new(time, Enum.EasingStyle.Linear), { CFrame = goal })
+		local duration = math.max((goal.Position - hrp.Position).Magnitude / SPEED, 0.6)
+		local info = TweenInfo.new(duration, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+		local tween = TweenService:Create(hrp, info, { CFrame = goal })
 
 		hrp.Anchored = true
 		tween:Play()
 		tween.Completed:Wait()
 		hrp.Anchored = false
+
+		highlight:Destroy()
+		flying = false
 	end,
 })
 
